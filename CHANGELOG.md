@@ -1,5 +1,13 @@
 # Changelog
 
+## [v1.2.3] - 2026-12-17
+
+### Fixed
+
+- **彻底修复无本地浏览器（回退远程 `html_render`）时图卡被截断成 800×720 的问题**：
+  - 将远程渲染 `options["full_page"]` 由 `False` 改为 `True` 并移除远程端不识别的 `selector` 选项，防止远程渲染服务按默认 800×720 视口腰斩长解答图卡。
+  - 将模板 `body` 的 `min-height: 100vh` 改为 `min-height: auto`，避免短公式图卡底部出现大块留白；升级 `RENDER_CACHE_VERSION` 至 `v3` 自动失效旧截断缓存。
+
 ## [v1.2.2] - 2026-12-17
 
 ### Fixed

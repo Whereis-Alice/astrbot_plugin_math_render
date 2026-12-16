@@ -39,7 +39,7 @@ PLUGIN_NAME = "astrbot_plugin_math_render"
 DEFAULT_GEOMETRY_LABEL = "几何图"
 DEFAULT_MATHJAX_CDN = "https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js"
 DEFAULT_RENDER_TIMEOUT_MS = 45000
-RENDER_CACHE_VERSION = "v2"
+RENDER_CACHE_VERSION = "v3"
 DEFAULT_STYLE = "paper"
 DEFAULT_FONT_STACK = (
     '"Noto Sans SC", "Noto Sans CJK SC", "Source Han Sans SC", '
@@ -227,7 +227,7 @@ FORMULA_CARD_TEMPLATE = """<!DOCTYPE html>
     body {
       margin: 0;
       padding: var(--page-padding);
-      min-height: 100vh;
+      min-height: auto;
       font-family: {{ font_stack }};
       background: {{ background }};
       color: {{ text }};
@@ -500,7 +500,7 @@ SOLUTION_CARD_TEMPLATE = """<!DOCTYPE html>
     body {
       margin: 0;
       padding: var(--page-padding);
-      min-height: 100vh;
+      min-height: auto;
       font-family: {{ font_stack }};
       background: {{ background }};
       color: {{ text }};
@@ -1697,16 +1697,17 @@ class MathRenderService:
         return target_path
 
     async def _render_with_remote_html(self, template: str, payload: dict[str, Any], target_path: Path) -> Path:
+        # Remote t2i servers ignore custom `selector` / `viewport` and fall back to
+        # an 800x720 viewport; `full_page=True` is required so long cards are never clipped.
         options = {
             "viewport": {
                 "width": self._int("viewport_width", 1280),
                 "height": self._int("viewport_height", 2200),
             },
-            "selector": "#capture-root[data-ready]",
             "wait_until": self._preferred_render_wait_until(),
             "timeout": self._int("render_timeout_ms", DEFAULT_RENDER_TIMEOUT_MS),
             "type": "png",
-            "full_page": False,
+            "full_page": True,
             "animations": "disabled",
             "scale": "device",
         }

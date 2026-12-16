@@ -410,7 +410,7 @@ def register_math_render_web_api(context: Any, plugin: Any) -> bool:
             {
                 "ok": True,
                 "plugin": PLUGIN_NAME,
-                "version": "v1.2.2",
+                "version": "v1.2.3",
                 "themes": list(THEMES.keys()),
                 "default_style": plugin._text("default_style", DEFAULT_STYLE),
                 "plotter_loaded": bool(getattr(plugin.plotter, "loaded", False)),

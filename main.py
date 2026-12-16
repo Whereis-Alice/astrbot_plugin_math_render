@@ -783,6 +783,7 @@ class MathRenderPlugin(Star):
             try:
                 reply_text = await self._generate_pre_reply_with_llm(event, scene=scene, original_text=original_text)
             except Exception as exc:
+                logger.warning("math_render pre-reply llm failed, using fallback text: %s", exc)
                 self._debug("pre-reply llm failed: %s", exc)
                 reply_text = fallback
 
@@ -827,6 +828,17 @@ class MathRenderPlugin(Star):
         return text
 
     async def _resolve_persona_prompt(self, event: AstrMessageEvent) -> str:
+        persona_mgr = getattr(self.context, "persona_manager", None)
+        if persona_mgr is None:
+            return ""
+
+        def _extract_prompt(obj: Any) -> str:
+            if not obj:
+                return ""
+            if isinstance(obj, dict):
+                return str(obj.get("prompt") or obj.get("system_prompt") or "").strip()
+            return str(getattr(obj, "prompt", "") or getattr(obj, "system_prompt", "") or "").strip()
+
         conversation_persona_id = None
         try:
             cid = await self.context.conversation_manager.get_curr_conversation_id(event.unified_msg_origin)
@@ -837,23 +849,50 @@ class MathRenderPlugin(Star):
         except Exception as exc:
             self._debug("failed to load conversation persona: %s", exc)
 
-        provider_settings = self.context.get_config(event.unified_msg_origin).get("provider_settings", {})
-        persona_id, persona, _, _ = await self.context.persona_manager.resolve_selected_persona(
-            umo=event.unified_msg_origin,
-            conversation_persona_id=conversation_persona_id,
-            platform_name=event.get_platform_name(),
-            provider_settings=provider_settings,
-        )
-        if persona and persona.get("prompt"):
-            self._debug("resolved persona=%s", persona_id)
-            return str(persona.get("prompt", "")).strip()
+        # 1) Try conversation's explicit persona first if available
+        if conversation_persona_id and hasattr(persona_mgr, "get_persona_v3_by_id"):
+            try:
+                p = await persona_mgr.get_persona_v3_by_id(conversation_persona_id)
+                prompt = _extract_prompt(p)
+                if prompt:
+                    return prompt
+            except Exception as exc:
+                self._debug("get_persona_v3_by_id failed: %s", exc)
 
-        try:
-            default_persona = await self.context.persona_manager.get_default_persona_v3(event.unified_msg_origin)
-            if default_persona and default_persona.get("prompt"):
-                return str(default_persona.get("prompt", "")).strip()
-        except Exception as exc:
-            self._debug("failed to load default persona: %s", exc)
+        # 2) Try resolve_selected_persona (supports both newer 2-kwarg/3-tuple and legacy 4-kwarg/4-tuple AstrBot APIs)
+        if hasattr(persona_mgr, "resolve_selected_persona"):
+            for kwargs in (
+                {"umo": event.unified_msg_origin, "platform_name": event.get_platform_name()},
+                {
+                    "umo": event.unified_msg_origin,
+                    "conversation_persona_id": conversation_persona_id,
+                    "platform_name": event.get_platform_name(),
+                    "provider_settings": self.context.get_config(event.unified_msg_origin).get("provider_settings", {}),
+                },
+            ):
+                try:
+                    resolved = await persona_mgr.resolve_selected_persona(**kwargs)
+                    if isinstance(resolved, tuple) and len(resolved) >= 2:
+                        prompt = _extract_prompt(resolved[1])
+                        if prompt:
+                            self._debug("resolved persona=%s", resolved[0])
+                            return prompt
+                    break
+                except TypeError:
+                    continue
+                except Exception as exc:
+                    self._debug("resolve_selected_persona failed: %s", exc)
+                    break
+
+        # 3) Fallback to default persona
+        if hasattr(persona_mgr, "get_default_persona_v3"):
+            try:
+                default_persona = await persona_mgr.get_default_persona_v3(event.unified_msg_origin)
+                prompt = _extract_prompt(default_persona)
+                if prompt:
+                    return prompt
+            except Exception as exc:
+                self._debug("failed to load default persona: %s", exc)
         return ""
 
     async def _get_current_provider_id(self, event: AstrMessageEvent) -> str | None:

@@ -1,5 +1,11 @@
 # Changelog
 
+## [v1.1.2] - 2026-12-16
+
+### Fixed
+
+- **修复自然预回复始终回退到固定兜底文案的问题**：适配 AstrBot 新版 `PersonaManager.resolve_selected_persona(umo=..., platform_name=...)` 签名与 3 元组返回值（同时兼容旧版 4 参数签名），不再因 `TypeError` 导致跳过 LLM 人设自然预回复。
+
 ## [v1.1.1] - 2026-12-16
 
 ### Fixed & Improved

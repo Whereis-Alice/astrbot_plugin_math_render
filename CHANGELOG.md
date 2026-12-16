@@ -1,5 +1,12 @@
 # Changelog
 
+## [v1.1.3] - 2026-12-16
+
+### Fixed & Improved
+
+- **增强 `logic_circuit` 数电逻辑图 LLM 写法兼容**：原生支持 `ports` 统一端口数组（`type: input|output`）以及在门对象内直接写 `inputs: ["in_a", "in_b"]` / `outputs: ["out_s"]` 自动连线，无需强制手写独立 `wires` 数组。
+- **修复解题图卡 Markdown 表格紧跟标题行时未渲染为表格的问题**：自动在 `| ... |\n|---|` 前补齐空行，真值表等表格现在可稳定渲染为带边框的规范 HTML 表格。
+
 ## [v1.1.2] - 2026-12-16
 
 ### Fixed

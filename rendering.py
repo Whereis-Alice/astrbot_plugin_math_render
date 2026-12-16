@@ -1994,6 +1994,13 @@ class MathRenderService:
         # Neutralize raw HTML tags before Markdown conversion while preserving
         # Markdown blockquotes (`> ...`) and formatting syntax.
         sanitized_markdown = protected.replace("<", "&lt;")
+        # Ensure a blank line precedes pipe-tables so Python-Markdown parses them as <table>
+        # even when immediately following a label line like "真值表：\n| A | B |".
+        sanitized_markdown = re.sub(
+            r"([^\n|][^\n]*)\n(\|[^\n]+\|\n\|[\s:\-|]+\|)",
+            r"\1\n\n\2",
+            sanitized_markdown,
+        )
         rendered = ""
         if markdown_lib is not None:
             try:

@@ -167,6 +167,20 @@ class UniversityMathAndCanvasTests(unittest.TestCase):
                 "wires": [["A", "G1.in1"], ["B", "G1.in2"], ["G1.out", "G2.D"], ["G2.Q", "Y"]],
             },
             {
+                "kind": "logic_circuit",
+                "title": "Half Adder (ports + inline gate wiring)",
+                "ports": [
+                    {"id": "in_a", "label": "A", "pos": [1.5, 3.2], "type": "input"},
+                    {"id": "in_b", "label": "B", "pos": [1.5, 2.2], "type": "input"},
+                    {"id": "out_s", "label": "S", "pos": [7.5, 3.8], "type": "output"},
+                    {"id": "out_c", "label": "C", "pos": [7.5, 1.6], "type": "output"},
+                ],
+                "gates": [
+                    {"id": "xor_gate", "type": "XOR", "pos": [4.5, 3.8], "inputs": ["in_a", "in_b"], "outputs": ["out_s"]},
+                    {"id": "and_gate", "type": "AND", "pos": [4.5, 1.6], "inputs": ["in_a", "in_b"], "outputs": ["out_c"]},
+                ],
+            },
+            {
                 "kind": "timing_diagram",
                 "signals": [
                     {"name": "CLK", "wave": "P.P.P."},

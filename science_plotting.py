@@ -641,14 +641,28 @@ class SciencePlotEngine:
             xs_all.append(x)
             ys_all.append(y)
 
-        # Inputs
-        for idx, inp in enumerate(spec.get("inputs") or []):
-            if isinstance(inp, str):
-                name, x, y = inp, 0.0, float(len(spec.get("inputs") or []) - idx) * 1.4
+        # Merge top-level `ports` (with type: input|output) into inputs/outputs
+        input_items = list(spec.get("inputs") or [])
+        output_items = list(spec.get("outputs") or [])
+        for port in spec.get("ports") or []:
+            if not isinstance(port, dict):
+                continue
+            ptype = str(port.get("type", port.get("dir", "input"))).strip().lower()
+            if ptype in {"out", "output"}:
+                output_items.append(port)
             else:
-                name = str(inp.get("name", f"IN{idx}"))
+                input_items.append(port)
+
+        # Inputs
+        for idx, inp in enumerate(input_items):
+            if isinstance(inp, str):
+                pid, name, x, y = inp, inp, 0.0, float(len(input_items) - idx) * 1.4
+            else:
+                pid = str(inp.get("id", inp.get("name", f"IN{idx}")))
+                name = str(inp.get("label", inp.get("name", pid)))
                 pos = inp.get("pos") or [inp.get("x", 0.0), inp.get("y", idx * 1.4)]
                 x, y = _f(pos[0]), _f(pos[1])
+            pins[pid] = (x + 0.35, y)
             pins[name] = (x + 0.35, y)
             ax.text(x, y, name, ha="right", va="center", fontsize=11, fontweight="bold", color="#0f172a")
             ax.plot([x + 0.08, x + 0.35], [y, y], color="#1e293b", linewidth=2.0)
@@ -657,19 +671,23 @@ class SciencePlotEngine:
             track(x + 0.4, y)
 
         # Outputs
-        for idx, out in enumerate(spec.get("outputs") or []):
+        for idx, out in enumerate(output_items):
             if isinstance(out, str):
-                name, x, y = out, 9.0, float(idx) * 1.4
+                pid, name, x, y = out, out, 9.0, float(idx) * 1.4
             else:
-                name = str(out.get("name", f"OUT{idx}"))
+                pid = str(out.get("id", out.get("name", f"OUT{idx}")))
+                name = str(out.get("label", out.get("name", pid)))
                 pos = out.get("pos") or [out.get("x", 9.0), out.get("y", idx * 1.4)]
                 x, y = _f(pos[0]), _f(pos[1])
+            pins[pid] = (x - 0.35, y)
             pins[name] = (x - 0.35, y)
             ax.text(x, y, name, ha="left", va="center", fontsize=11, fontweight="bold", color="#dc2626")
             ax.plot([x - 0.35, x - 0.08], [y, y], color="#1e293b", linewidth=2.0)
             ax.scatter([x - 0.08], [y], s=32, facecolor="white", edgecolor="#dc2626", linewidth=1.8, zorder=5)
             track(x - 0.4, y)
             track(x + 0.5, y)
+
+        auto_wires: list[list[str]] = []
 
         # Gates & Flip-Flops
         for idx, g in enumerate(spec.get("gates") or []):
@@ -679,7 +697,23 @@ class SciencePlotEngine:
             gtype = str(g.get("type", "AND")).strip().upper()
             pos = g.get("pos") or [g.get("x", 3.5), g.get("y", idx * 2.0)]
             gx, gy = _f(pos[0]), _f(pos[1])
-            n_in = max(int(g.get("inputs", 1 if gtype in {"NOT", "BUF"} else 2)), 1)
+            raw_inputs = g.get("inputs")
+            if isinstance(raw_inputs, list):
+                n_in = max(len(raw_inputs), 1)
+                for in_idx, src_ref in enumerate(raw_inputs):
+                    if isinstance(src_ref, str) and src_ref.strip():
+                        auto_wires.append([src_ref.strip(), f"{gid}.in{in_idx + 1}"])
+            elif raw_inputs is not None:
+                n_in = max(int(raw_inputs), 1)
+            else:
+                n_in = 1 if gtype in {"NOT", "BUF"} else 2
+
+            raw_outputs = g.get("outputs")
+            if isinstance(raw_outputs, list):
+                for dst_ref in raw_outputs:
+                    if isinstance(dst_ref, str) and dst_ref.strip():
+                        auto_wires.append([f"{gid}.out", dst_ref.strip()])
+
             label = str(g.get("label", "")).strip()
 
             if gtype in {"DFF", "JKFF", "SRFF", "TFF", "MUX", "BOX"}:
@@ -780,8 +814,9 @@ class SciencePlotEngine:
             track(in_anchor_x - 0.2, bot_y - 0.3)
             track(out_anchor_x + 0.2, top_y + 0.3)
 
-        # Orthogonal wires
-        for w in spec.get("wires") or []:
+        # Orthogonal wires (explicit `wires` + inline gate `inputs`/`outputs` connections)
+        all_wires = list(spec.get("wires") or []) + auto_wires
+        for w in all_wires:
             if isinstance(w, (list, tuple)) and len(w) == 2:
                 src, dst = w[0], w[1]
                 wcolor = "#1e293b"

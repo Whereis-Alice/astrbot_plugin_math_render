@@ -1222,18 +1222,110 @@ class MathPlotService:
         )
         return fig, ax
 
-    def _style_2d_axes(self, ax: Any, xlabel: str, ylabel: str) -> None:
+    def _style_2d_axes(self, ax: Any, xlabel: str = "x", ylabel: str = "y", title: str = "") -> None:
         ax.grid(True, alpha=self._bounded_float("plot_grid_alpha", 0.28, 0.0, 1.0), linestyle="--")
         ax.axhline(y=0, color="#0F172A", linewidth=0.8, alpha=0.75)
         ax.axvline(x=0, color="#0F172A", linewidth=0.8, alpha=0.75)
         ax.set_xlabel(xlabel, fontsize=11)
         ax.set_ylabel(ylabel, fontsize=11)
+        if title:
+            ax.set_title(title, fontsize=13, fontweight="bold", pad=10)
 
-    def _style_3d_axes(self, ax: Any, xlabel: str, ylabel: str, zlabel: str) -> None:
+    def _style_3d_axes(self, ax: Any, xlabel: str = "x", ylabel: str = "y", zlabel: str = "z", title: str = "") -> None:
         ax.set_xlabel(xlabel, fontsize=10)
         ax.set_ylabel(ylabel, fontsize=10)
         ax.set_zlabel(zlabel, fontsize=10)
         ax.grid(True, alpha=self._bounded_float("plot_grid_alpha", 0.28, 0.0, 1.0), linestyle="--")
+        if title:
+            ax.set_title(title, fontsize=13, fontweight="bold", pad=12)
+
+    def _make_3d_figure(self) -> tuple[Any, Any]:
+        fig = plt.figure(
+            figsize=(
+                self._bounded_float("plot_figure_width_in", 10.0, 3.0, 24.0),
+                self._bounded_float("plot_figure_height_in", 6.8, 3.0, 24.0),
+            ),
+            dpi=self._bounded_int("plot_dpi", 140, 72, 320),
+        )
+        ax = fig.add_subplot(111, projection="3d")
+        ax.view_init(
+            elev=self._bounded_float("plot_3d_elev", 28.0, -90.0, 90.0),
+            azim=self._bounded_float("plot_3d_azim", 45.0, -360.0, 360.0),
+        )
+        return fig, ax
+
+    def _palette(self) -> list[str]:
+        return self._plot_colors()
+
+    def _cached_result(self, cache_key: str, description: str) -> PlotResult | None:
+        target_path = self._temp_dir / f"plot_adv_{cache_key}.png"
+        if self._cached(target_path):
+            return PlotResult(path=target_path, description=description)
+        return None
+
+    def _save_figure(self, fig: Any, cache_key: str) -> Path:
+        target_path = self._temp_dir / f"plot_adv_{cache_key}.png"
+        self._save_and_close(fig, target_path, tight=True)
+        return target_path
+
+    def _advanced(self) -> Any:
+        try:
+            from .advanced_plotting import AdvancedPlotEngine
+        except ImportError:  # pragma: no cover
+            from advanced_plotting import AdvancedPlotEngine
+        return AdvancedPlotEngine(self)
+
+    @_close_new_figures_on_error
+    def plot_integral(self, expression: str, **kwargs: Any) -> PlotResult:
+        return self._advanced().plot_integral(expression, **kwargs)
+
+    @_close_new_figures_on_error
+    def plot_taylor(self, expression: str, **kwargs: Any) -> PlotResult:
+        return self._advanced().plot_taylor(expression, **kwargs)
+
+    @_close_new_figures_on_error
+    def plot_fourier(self, **kwargs: Any) -> PlotResult:
+        return self._advanced().plot_fourier(**kwargs)
+
+    @_close_new_figures_on_error
+    def plot_slope_field(self, expression: str, **kwargs: Any) -> PlotResult:
+        return self._advanced().plot_slope_field(expression, **kwargs)
+
+    @_close_new_figures_on_error
+    def plot_phase_portrait(self, dx_expression: str, dy_expression: str, **kwargs: Any) -> PlotResult:
+        return self._advanced().plot_phase_portrait(dx_expression, dy_expression, **kwargs)
+
+    @_close_new_figures_on_error
+    def plot_ode3d(self, dx_expression: str, dy_expression: str, dz_expression: str, **kwargs: Any) -> PlotResult:
+        return self._advanced().plot_ode3d(dx_expression, dy_expression, dz_expression, **kwargs)
+
+    @_close_new_figures_on_error
+    def plot_linear_transform(self, matrix: list[list[float]], **kwargs: Any) -> PlotResult:
+        return self._advanced().plot_linear_transform(matrix, **kwargs)
+
+    @_close_new_figures_on_error
+    def plot_matrix_heatmap(self, matrix: list[list[float]], **kwargs: Any) -> PlotResult:
+        return self._advanced().plot_matrix_heatmap(matrix, **kwargs)
+
+    @_close_new_figures_on_error
+    def plot_distribution(self, distributions: list[dict[str, Any]], **kwargs: Any) -> PlotResult:
+        return self._advanced().plot_distribution(distributions, **kwargs)
+
+    @_close_new_figures_on_error
+    def plot_data(self, **kwargs: Any) -> PlotResult:
+        return self._advanced().plot_data(**kwargs)
+
+    @_close_new_figures_on_error
+    def plot_complex_domain(self, expression: str, **kwargs: Any) -> PlotResult:
+        return self._advanced().plot_complex_domain(expression, **kwargs)
+
+    @_close_new_figures_on_error
+    def plot_fractal(self, **kwargs: Any) -> PlotResult:
+        return self._advanced().plot_fractal(**kwargs)
+
+    @_close_new_figures_on_error
+    def plot_canvas(self, spec: dict[str, Any]) -> PlotResult:
+        return self._advanced().plot_canvas(spec)
 
     def _set_3d_data_limits(
         self,

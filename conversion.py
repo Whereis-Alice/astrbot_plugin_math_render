@@ -299,10 +299,67 @@ def _looks_like_plain_math_expression(expression: str) -> bool:
     return bool(re.fullmatch(r"[A-Za-z0-9\s+\-*/^_=<>(){}\[\].,:\\]+", expression))
 
 
+_SAFE_SYMPY_EXPR_PATTERN = re.compile(r"^[A-Za-z0-9_\s+\-*/^().,|!]+$")
+_BLOCKED_EXPR_TOKENS = (
+    "__",
+    "import",
+    "lambda",
+    "exec",
+    "eval",
+    "open",
+    "read",
+    "write",
+    "globals",
+    "locals",
+    "getattr",
+    "setattr",
+    "delattr",
+    "builtins",
+    "class",
+    "subclasses",
+    "mro",
+    "compile",
+    "breakpoint",
+)
+_MAX_SYMPY_EXPR_LENGTH = 512
+
+
+def _validate_sympy_input(cleaned: str) -> None:
+    if len(cleaned) > _MAX_SYMPY_EXPR_LENGTH:
+        raise ValueError(f"expression exceeds maximum length ({_MAX_SYMPY_EXPR_LENGTH})")
+    lowered = cleaned.lower()
+    if any(token in lowered for token in _BLOCKED_EXPR_TOKENS):
+        raise ValueError("expression contains blocked token")
+    if not _SAFE_SYMPY_EXPR_PATTERN.fullmatch(cleaned):
+        raise ValueError("expression contains unsupported characters")
+
+
 def _parse_sympy_expr(expression: str) -> str:
+    cleaned = expression.strip()
+    if not cleaned:
+        raise ValueError("empty expression")
+    _validate_sympy_input(cleaned)
+
     try:
         import sympy
-        from sympy import acos, asin, atan, cos, exp, log, oo, pi, sin, sqrt, tan
+        from sympy import (
+            Float,
+            Function,
+            Integer,
+            Rational,
+            Symbol,
+            acos,
+            asin,
+            atan,
+            cos,
+            exp,
+            log,
+            oo,
+            pi,
+            sin,
+            sqrt,
+            tan,
+        )
         from sympy.parsing.sympy_parser import (
             convert_xor,
             implicit_multiplication_application,
@@ -311,10 +368,6 @@ def _parse_sympy_expr(expression: str) -> str:
         )
     except ImportError as exc:
         raise RuntimeError("sympy is not installed") from exc
-
-    cleaned = expression.strip()
-    if not cleaned:
-        raise ValueError("empty expression")
 
     local_dict = {
         "sin": sin,
@@ -331,11 +384,26 @@ def _parse_sympy_expr(expression: str) -> str:
         "oo": oo,
         "e": sympy.E,
     }
+    # Explicitly disable __builtins__ so parse_expr cannot invoke arbitrary Python.
+    global_dict = {
+        "__builtins__": {},
+        "Symbol": Symbol,
+        "Integer": Integer,
+        "Float": Float,
+        "Rational": Rational,
+        "Function": Function,
+    }
     transformations = standard_transformations + (
         convert_xor,
         implicit_multiplication_application,
     )
-    parsed = parse_expr(cleaned, local_dict=local_dict, transformations=transformations, evaluate=False)
+    parsed = parse_expr(
+        cleaned,
+        local_dict=local_dict,
+        global_dict=global_dict,
+        transformations=transformations,
+        evaluate=False,
+    )
     return sympy.latex(parsed)
 
 

@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Math Render Studio</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <div class="brand">
+          <div class="brand-badge">∫</div>
+          <div>
+            <h1 id="page-title">Math Render Studio</h1>
+            <p id="page-subtitle">公式图卡 · 解题图卡 · 大学数学可视化 · 自由多图层画布</p>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <button id="btn-refresh" class="btn btn-ghost">刷新状态</button>
+          <button id="btn-clear-plot" class="btn btn-ghost">清理绘图缓存</button>
+          <button id="btn-clear-all" class="btn btn-danger-soft">清理全部临时文件</button>
+        </div>
+      </header>
+
+      <section class="stats-grid" id="stats-grid">
+        <article class="stat-card">
+          <span class="stat-label">渲染后端</span>
+          <strong class="stat-value" id="stat-backend">--</strong>
+          <span class="stat-sub" id="stat-browser">浏览器状态检测中...</span>
+        </article>
+        <article class="stat-card">
+          <span class="stat-label">累计渲染 / 命中</span>
+          <strong class="stat-value" id="stat-renders">0 / 0</strong>
+          <span class="stat-sub" id="stat-latency">最近耗时: --</span>
+        </article>
+        <article class="stat-card">
+          <span class="stat-label">绘图引擎状态</span>
+          <strong class="stat-value" id="stat-plotter">--</strong>
+          <span class="stat-sub" id="stat-plot-cache">绘图缓存: --</span>
+        </article>
+        <article class="stat-card">
+          <span class="stat-label">临时目录占用</span>
+          <strong class="stat-value" id="stat-temp">--</strong>
+          <span class="stat-sub" id="stat-version">版本: v1.0.0</span>
+        </article>
+      </section>
+
+      <main class="workspace">
+        <aside class="panel presets-panel">
+          <div class="panel-header">
+            <h2>大学数学 &amp; 精选预设</h2>
+            <span class="chip">一键试跑</span>
+          </div>
+          <div id="preset-list" class="preset-list"></div>
+        </aside>
+
+        <section class="panel editor-panel">
+          <div class="tabs">
+            <button class="tab active" data-tab="plot">大学数学 / 自由画布</button>
+            <button class="tab" data-tab="formula">公式图卡</button>
+            <button class="tab" data-tab="solution">解题图卡</button>
+          </div>
+
+          <div id="tab-plot" class="tab-pane active">
+            <div class="field-header">
+              <label for="plot-json">Plot Spec JSON（支持 25 种经典 / 高数 / 自由画布模式）</label>
+              <button id="btn-format-json" class="btn-link">格式化 JSON</button>
+            </div>
+            <textarea id="plot-json" rows="16" spellcheck="false"></textarea>
+            <div class="action-bar">
+              <button id="btn-render-plot" class="btn btn-primary">渲染数学图像</button>
+              <span class="hint" id="plot-hint">支持 integral / taylor / fourier / slope_field / phase_portrait / ode3d / linear_transform / distribution / complex_domain / fractal / canvas</span>
+            </div>
+          </div>
+
+          <div id="tab-formula" class="tab-pane">
+            <div class="form-row">
+              <div class="field">
+                <label for="formula-title">卡片标题</label>
+                <input id="formula-title" type="text" value="高斯积分 (Gaussian Integral)" />
+              </div>
+              <div class="field">
+                <label for="formula-style">主题风格</label>
+                <select id="formula-style">
+                  <option value="paper">paper（纸张）</option>
+                  <option value="notebook">notebook（笔记）</option>
+                  <option value="blackboard">blackboard（黑板）</option>
+                  <option value="aurora">aurora（极光）</option>
+                </select>
+              </div>
+            </div>
+            <div class="field">
+              <label for="formula-input">LaTeX 公式或普通数学表达式</label>
+              <textarea id="formula-input" rows="5" spellcheck="false">\int_{-\infty}^{+\infty} e^{-x^2}\,dx = \sqrt{\pi}</textarea>
+            </div>
+            <div class="form-row">
+              <div class="field">
+                <label for="formula-note">底部说明</label>
+                <input id="formula-note" type="text" value="Math Render Studio 实时渲染" />
+              </div>
+              <div class="field">
+                <label for="formula-accent">强调色（可选）</label>
+                <input id="formula-accent" type="text" placeholder="#2563EB" />
+              </div>
+            </div>
+            <div class="action-bar">
+              <button id="btn-render-formula" class="btn btn-primary">渲染公式图卡</button>
+            </div>
+          </div>
+
+          <div id="tab-solution" class="tab-pane">
+            <div class="form-row">
+              <div class="field">
+                <label for="sol-title">标题</label>
+                <input id="sol-title" type="text" value="二次函数顶点与定积分" />
+              </div>
+              <div class="field">
+                <label for="sol-style">主题风格</label>
+                <select id="sol-style">
+                  <option value="notebook">notebook（笔记）</option>
+                  <option value="paper">paper（纸张）</option>
+                  <option value="blackboard">blackboard（黑板）</option>
+                  <option value="aurora">aurora（极光）</option>
+                </select>
+              </div>
+            </div>
+            <div class="field">
+              <label for="sol-question">题目</label>
+              <textarea id="sol-question" rows="2">求 $f(x) = 4 - x^2$ 与 $x$ 轴围成的封闭图形面积。</textarea>
+            </div>
+            <div class="field">
+              <label for="sol-key-formula">核心公式（可选，不含 $$）</label>
+              <input id="sol-key-formula" type="text" value="S = \int_{-2}^{2} (4 - x^2)\,dx = \frac{32}{3}" />
+            </div>
+            <div class="field">
+              <label for="sol-answer">解答正文（支持 Markdown + $...$ / $$...$$）</label>
+              <textarea id="sol-answer" rows="5">由对称性得 $S = 2\int_0^2 (4 - x^2)\,dx = \frac{32}{3}$。</textarea>
+            </div>
+            <div class="field">
+              <label for="sol-plot-spec">内嵌绘图 plot_spec JSON（可选）</label>
+              <textarea id="sol-plot-spec" rows="4" spellcheck="false"></textarea>
+            </div>
+            <div class="action-bar">
+              <button id="btn-render-solution" class="btn btn-primary">渲染解题图卡</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel preview-panel">
+          <div class="panel-header">
+            <h2>实时预览</h2>
+            <div class="preview-meta" id="preview-meta">等待渲染</div>
+          </div>
+          <div class="preview-stage" id="preview-stage">
+            <div class="empty-state" id="preview-empty">
+              <div class="empty-icon">✦</div>
+              <p>选择左侧大学数学预设，或点击「渲染」实时生成高清 PNG</p>
+            </div>
+            <img id="preview-image" class="preview-image hidden" alt="Render preview" />
+          </div>
+          <div class="preview-footer">
+            <span id="preview-desc" class="preview-desc"></span>
+            <a id="btn-download" class="btn btn-ghost hidden" download="math_render.png">下载 PNG</a>
+          </div>
+        </section>
+      </main>
+
+      <section class="panel gallery-panel">
+        <div class="panel-header">
+          <h2>最近渲染画廊</h2>
+          <button id="btn-reload-gallery" class="btn btn-ghost">刷新画廊</button>
+        </div>
+        <div id="gallery-grid" class="gallery-grid"></div>
+      </section>
+    </div>
+
+    <div id="toast" class="toast hidden"></div>
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>

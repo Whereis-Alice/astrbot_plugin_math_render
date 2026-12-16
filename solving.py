@@ -112,6 +112,72 @@ Supported `plot_spec` forms:
   "kind": "vector3d",
   "vectors": "1,2,3:red:v1; 0,0,0->3,4,1:blue:v2"
 }
+{
+  "kind": "integral",
+  "expression": "sin(x)",
+  "a": 0,
+  "b": 3.14159,
+  "riemann_n": 0
+}
+{
+  "kind": "taylor",
+  "expression": "sin(x)",
+  "center": 0,
+  "orders": [1, 3, 5],
+  "x_range": "-4,4"
+}
+{
+  "kind": "fourier",
+  "preset": "square",
+  "harmonics": [1, 3, 7, 15]
+}
+{
+  "kind": "slope_field",
+  "expression": "x - y",
+  "x_range": "-4,4",
+  "y_range": "-4,4",
+  "initial_conditions": [[0, 1], [0, -1]]
+}
+{
+  "kind": "phase_portrait",
+  "dx_expression": "y",
+  "dy_expression": "-sin(x) - 0.2*y",
+  "x_range": "-6,6",
+  "y_range": "-3,3"
+}
+{
+  "kind": "ode3d",
+  "dx_expression": "10*(y-x)",
+  "dy_expression": "x*(28-z)-y",
+  "dz_expression": "x*y - 8/3*z",
+  "initial_state": [1, 1, 1],
+  "t_span": [0, 30]
+}
+{
+  "kind": "linear_transform",
+  "matrix": [[2, 1], [1, 2]]
+}
+{
+  "kind": "distribution",
+  "distributions": [{"family": "normal", "params": {"mu": 0, "sigma": 1}}],
+  "shade_ranges": [{"min": -1.96, "max": 1.96, "label": "95% CI"}]
+}
+{
+  "kind": "complex_domain",
+  "expression": "(z^2 - 1)/(z + 1)",
+  "re_range": "-3,3",
+  "im_range": "-3,3"
+}
+{
+  "kind": "canvas",
+  "title": "自由多图层画布示例",
+  "x_range": "-2,8",
+  "y_range": "-2,8",
+  "layers": [
+    {"type": "region", "constraints": ["x + y <= 6", "2*x + y <= 8", "x >= 0", "y >= 0"], "label": "可行域"},
+    {"type": "points", "coords": [[2, 4]], "labels": ["最优解 (2,4)"]}
+  ]
+}
 
 Optional plot fields: `xlabel`, `ylabel`, `zlabel`, `plot_caption`, and `plot_position`.
 If the source gives three equations x=..., y=..., and z=... as functions of t, use kind `parametric3d`; do not convert it into a surface kind.

@@ -1,0 +1,11 @@
+{
+  "metadata": {
+    "display_name": "Math Render"
+  },
+  "pages": {
+    "studio": {
+      "title": "Math Render Studio",
+      "desc": "Live math formula card, solution card, university math & free multi-layer canvas studio and runtime dashboard."
+    }
+  }
+}

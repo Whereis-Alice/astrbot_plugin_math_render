@@ -6,14 +6,13 @@
 
 ## 能做什么
 
-- 渲染单个 LaTeX 公式或普通数学表达式。
-- 把数学题解答整理成可转发、可保存的图片卡片。
+- 渲染单个 LaTeX 公式或普通数学表达式，本地 Playwright 常驻浏览器复用，响应更快。
+- 把数学题解答整理成可转发、可保存的图片卡片；出图失败时自动保留并降级返回文字答案。
 - 几何题自动生成示意图，并嵌入同一张解题图卡。
-- 函数、曲线、隐式方程、极坐标、参数曲线、三维曲面和向量场绘图；三维参数曲线会按参数 `t` 渐变上色。
+- **全面覆盖大学数学与热门数学可视化**：微积分（定积分/黎曼和/切线、泰勒展开、傅里叶级数）、微分方程（斜率场、二维相图、三维洛伦兹/混沌吸引子）、线性代数（2×2 线性变换与特征向量、矩阵热力图）、概率统计（13 种常见分布 PDF/PMF/CDF + 置信区间阴影、数据回归拟合）、复变函数（域着色 Domain Coloring）、分形（Mandelbrot / Julia 集）以及 **自由多图层画布 `canvas`**（支持不等式可行域与多子图）。
+- **内置插件 WebUI（Math Render Studio）**：在 AstrBot Dashboard 直接打开实时渲染工坊、一键试跑 13 套大学数学预设、监控渲染引擎/浏览器状态、浏览历史画廊与清理缓存。
 - 绘图与几何渲染依赖按需加载，绘图在后台线程执行，不阻塞 AstrBot 主事件循环。
-- 对表达式长度、运算量、采样点、网格密度和缓存大小设有安全上限，避免异常输入造成资源占用失控。
-- 识图数学题时提醒 LLM 优先调用出图工具。
-- 出图失败时保留文字答案，并在日志里记录原因，方便排查。
+- 多层安全防护：表达式安全解析（禁用 `__builtins__` + 字符/复杂度/幂指数上限）、Jinja2 自动转义、Markdown HTML 清洗与 Playwright 请求白名单拦截。
 
 ## 常用命令
 
@@ -75,8 +74,9 @@
 | `/parametric3d <x(t)>, <y(t)>, <z(t)>` | 三维参数曲线，按 `t` 渐变上色 | `/parametric3d sin(2*t), cos(3*t), t/4` |
 | `/vector2d <Fx(x,y)>, <Fy(x,y)>` | 二维向量场 | `/vector2d -y, x` |
 | `/vector3d <向量定义>` | 三维空间向量 | `/vector3d 1,2,3:red:v1 ; 0,0,0->3,4,1:blue:v2` |
+| `/mathcanvas <JSON>` | 大学数学与自由多图层画布 | `/mathcanvas {"kind":"taylor","expression":"sin(x)","orders":[1,3,5]}` |
 | `/plotstatus` | 查看绘图缓存和默认设置 | `/plotstatus` |
-| `/plotclearcache` | 只清理绘图 PNG 缓存 | `/plotclearcache` |
+| `/plotclearcache` | 仅管理员：清理绘图 PNG 缓存 | `/plotclearcache` |
 
 三维向量定义格式：
 
@@ -95,24 +95,25 @@ x1,y1,z1->x2,y2,z2:颜色:标签
 
 `/mathimgcleanup` 会清理插件临时目录中的过期或全部渲染文件；如果只想删除函数图像、保留公式和解题卡，请使用 `/plotclearcache`。
 
+## 插件 WebUI（Math Render Studio）
+
+插件通过 AstrBot `pages/studio/` 提供可视化面板，安装并启用插件后即可在 AstrBot Dashboard 插件页面中打开 **Math Render Studio**：
+
+- **实时状态监控**：查看渲染后端、Playwright 常驻浏览器连接状态、累计渲染/缓存命中、最近耗时与临时目录占用。
+- **大学数学预设库**：内置 13 套涵盖微积分、微分方程、线性代数、概率统计、复变函数、分形、线性规划自由画布、公式与解题卡的示例，一键填入并实时渲染。
+- **多模式渲染工坊**：在线编辑 `plot_spec` JSON、LaTeX 公式或完整解题图卡，实时预览并下载高清 PNG。
+- **历史画廊与缓存管理**：浏览最近生成的图片，一键清理绘图缓存或全部临时文件。
+
 ## LLM 主动调用
 
-插件会向当前会话注入能力提示，让模型知道可以使用这些工具：
+插件向当前会话提供 **3 个精简高能工具**（兼顾全功能覆盖与低 Token 开销）：
 
-- `render_latex_formula`
-- `render_math_solution_card`
-- `plot_function`
-- `plot_multiple`
-- `plot_implicit`
-- `plot_polar`
-- `plot_parametric`
-- `plot_3d_function`
-- `plot_3d_multiple`
-- `plot_3d_spherical`
-- `plot_implicit_3d`
-- `plot_3d_parametric`
-- `plot_vector_field_2d`
-- `plot_vector_3d`
+- `render_latex_formula`：单条公式或普通数学表达式转高清图卡。
+- `render_math_solution_card`：完整数学解答图卡，支持内嵌平面几何图（`geometry_scene_json`）或任意函数/大学数学/自由画布图像（`plot_spec_json`）。
+- `plot_math_graph`：统一绘图工具，通过 `spec_json` 的 `kind` 支持全部 25 种模式：
+  - 经典 2D/3D：`function`、`multiple`、`implicit`、`polar`、`parametric`、`surface`、`multiple_surfaces`、`spherical`、`implicit3d`、`parametric3d`、`vector_field_2d`、`vector3d`
+  - 大学数学：`integral`（定积分/黎曼和/切线）、`taylor`、`fourier`、`slope_field`、`phase_portrait`、`ode3d`（洛伦兹等 3D 吸引子）、`linear_transform`、`matrix_heatmap`、`distribution`（13 种分布 + 置信区间阴影）、`data_plot`（拟合回归）、`complex_domain`（复变域着色）、`fractal`（Mandelbrot/Julia）
+  - 自由组合画布：`canvas`（支持 15 种自由图层、线性规划不等式可行域 `region` 与 `subplots` 多子图）
 
 推荐效果是：用户正常问数学题时，bot 直接调用 `render_math_solution_card`，把文字解答、公式、几何图或函数图像合并成一张图卡，而不是先发一堆散图。
 

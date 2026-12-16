@@ -23,8 +23,42 @@ from .conversion import (
     locally_convert_expression_to_latex,
     normalize_latex_output,
 )
+from .prompts import (
+    AUTO_RENDER_PROMPT,
+    CANVAS_COMMANDS,
+    CLEANUP_COMMANDS,
+    DEFAULT_FREE_LAYOUT_MARKDOWN_PROMPT,
+    DEFAULT_GEOMETRY_KEYWORDS,
+    DEFAULT_MATH_KEYWORDS,
+    DEFAULT_PLOT_KEYWORDS,
+    FORMULA_COMMANDS,
+    GEOMETRY_SCHEMA_REMINDER_PROMPT,
+    GEOMETRY_TOOL_AWARENESS_PROMPT,
+    IMAGE_GEOMETRY_AUTO_RENDER_PROMPT,
+    IMAGE_MATH_AUTO_RENDER_PROMPT,
+    IMAGE_MATH_BRIEF_AWARENESS_PROMPT,
+    IMAGE_MATH_INTENT_KEYWORDS,
+    IMAGE_MATH_TOOL_AWARENESS_PROMPT,
+    IMPLICIT3D_COMMANDS,
+    MATH_SIGNAL_PATTERNS,
+    PARAMETRIC3D_COMMANDS,
+    PARAMETRIC_COMMANDS,
+    PLOT3D_COMMANDS,
+    PLOT3D_MULTIPLE_COMMANDS,
+    PLOT_CLEAR_CACHE_COMMANDS,
+    PLOT_COMMANDS,
+    PLOT_IN_SOLUTION_CARD_PROMPT,
+    PLOT_TOOL_AWARENESS_PROMPT,
+    POLAR_COMMANDS,
+    PRE_REPLY_SYSTEM_PROMPT,
+    SOLVE_COMMANDS,
+    SPHERICAL3D_COMMANDS,
+    VECTOR3D_COMMANDS,
+    VECTOR_FIELD_COMMANDS,
+)
 from .rendering import DEFAULT_STYLE, MathRenderService, PLUGIN_NAME, SolutionCardContent
 from .solving import SOLVER_SYSTEM_PROMPT, build_solver_prompt, parse_solver_response
+from .web_api import register_math_render_web_api
 
 if TYPE_CHECKING:
     from .plotting import PlotResult
@@ -67,265 +101,6 @@ class _LazyPlotter:
             self._service.release()
 
 
-FORMULA_COMMANDS = (
-    "lateximg",
-    "latex2img",
-    "exprimg",
-    "expr2img",
-    "公式渲染",
-    "latex渲染",
-    "表达式渲染",
-    "公式转图",
-)
-SOLVE_COMMANDS = ("mathsolveimg", "解答渲染", "数学出图", "题目出图")
-CLEANUP_COMMANDS = ("mathimgcleanup", "渲染清理", "公式清理")
-PLOT_COMMANDS = ("plot", "mathplot", "functionplot", "函数绘图", "绘图")
-PLOT3D_COMMANDS = ("plot3d", "surfaceplot", "三维绘图", "曲面绘图")
-PLOT3D_MULTIPLE_COMMANDS = ("plot3dm", "plot3dmultiple", "多曲面绘图", "三维多曲面")
-SPHERICAL3D_COMMANDS = ("spherical", "spherical3d", "球坐标绘图", "球坐标曲面")
-IMPLICIT3D_COMMANDS = ("implicit3d", "implicit3D", "三维隐式", "隐式曲面")
-POLAR_COMMANDS = ("polar", "polarplot", "极坐标绘图")
-PARAMETRIC_COMMANDS = ("parametric", "paramplot", "参数绘图")
-VECTOR_FIELD_COMMANDS = ("vector2d", "vectorfield", "向量场")
-VECTOR3D_COMMANDS = ("vector3d", "三维向量", "空间向量")
-PARAMETRIC3D_COMMANDS = ("parametric3d", "param3d", "三维参数曲线")
-PLOT_CLEAR_CACHE_COMMANDS = ("plotclearcache", "plotcacheclear", "绘图缓存清理")
-
-MATH_SIGNAL_PATTERNS = (
-    r"\\(?:frac|sqrt|sum|int|lim|begin|alpha|beta|gamma|theta|pi)\b",
-    r"\$\$.*\$\$",
-    r"\$[^$]+\$",
-    r"[A-Za-z0-9\)\]]\s*=\s*[A-Za-z0-9\(\[]",
-    r"\d+\s*[\+\-\*/×÷]\s*\d+",
-    r"[A-Za-z]\^[A-Za-z0-9]",
-)
-
-DEFAULT_MATH_KEYWORDS = (
-    "数学",
-    "公式",
-    "方程",
-    "函数",
-    "导数",
-    "积分",
-    "极限",
-    "矩阵",
-    "向量",
-    "概率",
-    "统计",
-    "证明",
-    "几何",
-    "代数",
-    "solve",
-    "equation",
-    "derivative",
-    "integral",
-    "matrix",
-    "proof",
-    "latex",
-)
-
-IMAGE_MATH_INTENT_KEYWORDS = (
-    "这题",
-    "这道题",
-    "这个题",
-    "题目",
-    "题干",
-    "截图里的题",
-    "图里的题",
-    "图中这题",
-    "帮我做",
-    "帮我解",
-    "帮我讲",
-    "怎么做",
-    "怎么解",
-    "如何解",
-    "求解",
-    "解答",
-    "讲解",
-    "思路",
-    "过程",
-    "答案",
-    "证明",
-    "求证",
-    "算一下",
-    "会做吗",
-    "solve this",
-    "how to solve",
-    "show steps",
-    "math problem",
-)
-
-DEFAULT_GEOMETRY_KEYWORDS = (
-    "几何",
-    "平面几何",
-    "解析几何",
-    "三角形",
-    "四边形",
-    "圆",
-    "半圆",
-    "弧",
-    "切线",
-    "弦",
-    "半径",
-    "直径",
-    "垂直",
-    "平行",
-    "中点",
-    "角平分线",
-    "相似",
-    "全等",
-    "坐标系",
-    "geometry",
-    "triangle",
-    "circle",
-    "angle",
-    "polygon",
-    "perpendicular",
-    "parallel",
-)
-
-DEFAULT_PLOT_KEYWORDS = (
-    "画图",
-    "绘图",
-    "图像",
-    "函数图像",
-    "函数作图",
-    "曲线",
-    "曲面",
-    "多曲面",
-    "隐式曲面",
-    "球坐标",
-    "极坐标",
-    "参数方程",
-    "参数曲线",
-    "向量场",
-    "三维向量",
-    "plot",
-    "graph",
-    "curve",
-    "surface",
-    "spherical",
-    "implicit3d",
-    "polar",
-    "parametric",
-    "vector field",
-    "vector3d",
-    "function graph",
-    "function plot",
-)
-
-PLOT_TOOL_AWARENESS_PROMPT = """When the user asks to draw or compare math functions, curves, implicit equations, polar curves, parametric curves, 3D surfaces, spherical surfaces, implicit 3D surfaces, or vector diagrams, you can call the plotting tools from this plugin.
-
-Available plotting tools:
-- `plot_function`: draw one-variable functions y=f(x).
-- `plot_multiple`: compare multiple one-variable functions in one coordinate system.
-- `plot_implicit`: draw implicit equations F(x,y)=0.
-- `plot_polar`: draw polar curves r=f(theta).
-- `plot_parametric`: draw 2D parametric curves x=f(t), y=g(t).
-- `plot_3d_function`: draw 3D surfaces z=f(x,y). Use this only when there is one z expression in x and y.
-- `plot_3d_multiple`: compare multiple 3D surfaces z=f(x,y) in one 3D coordinate system.
-- `plot_3d_spherical`: draw spherical-coordinate surfaces r=f(theta,phi), where theta is polar angle and phi is azimuth.
-- `plot_implicit_3d`: draw implicit 3D surfaces F(x,y,z)=0, such as spheres and hyperboloids.
-- `plot_3d_parametric`: draw 3D parametric curves x=f(t), y=g(t), z=h(t). Use this for three equations like x=sin(2t), y=cos(3t), z=t/4.
-- `plot_vector_field_2d`: draw 2D vector fields F=(Fx(x,y), Fy(x,y)).
-- `plot_vector_3d`: draw finite 3D vectors such as "1,2,3:red:v1; 0,0,0->3,4,1:blue:v2".
-
-Tool selection rule: if a screenshot or prompt shows three equations `x=...`, `y=...`, and `z=...` using parameter `t`, it is a 3D parametric curve, even if the user casually says "3D surface" or "三维曲面". Do not replace the user's formulas with an unrelated surface such as z=cos(x)cos(y).
-If the user asks for r=f(theta,phi), spherical coordinates, radiation lobes, or 球坐标曲面, use `plot_3d_spherical`. If the formula contains x, y, and z in one equation such as x^2+y^2+z^2=1, use `plot_implicit_3d`. If the user asks to compare several z=f(x,y) surfaces, use `plot_3d_multiple`.
-
-Use formula or solution-card rendering for normal formula display or step-by-step answers. Use plotting tools when the user explicitly wants a graph, curve, surface, or vector diagram."""
-
-PLOT_IN_SOLUTION_CARD_PROMPT = """`render_math_solution_card` can embed a generated plot inside the same solution card.
-
-When the user asks a math question whose explanation benefits from a graph, do not send a separate plot first. Prefer one call to `render_math_solution_card` and pass `plot_spec_json` as a JSON string.
-
-Supported `plot_spec_json` examples:
-- Function: {"kind":"function","expression":"x^2-4*x+3","x_range":"-2,6","title":"Parabola"}
-- Multiple functions: {"kind":"multiple","expressions":["sin(x)","cos(x)"],"x_range":"-10,10"}
-- Implicit curve: {"kind":"implicit","expression":"x^2+y^2=1","x_range":"-2,2","y_range":"-2,2"}
-- Polar: {"kind":"polar","expression":"sin(3*theta)","theta_range":"0,2*pi"}
-- Parametric: {"kind":"parametric","x_expression":"cos(t)","y_expression":"sin(t)","t_range":"0,2*pi"}
-- Surface: {"kind":"surface","expression":"sin(sqrt(x^2+y^2))","x_range":"-6,6","y_range":"-6,6"}
-- Multiple 3D surfaces: {"kind":"multiple_surfaces","expressions":["x^2+y^2","sqrt(x^2+y^2)"],"x_range":"-3,3","y_range":"-3,3"}
-- Spherical surface: {"kind":"spherical","expression":"1+0.35*sin(4*theta)*cos(3*phi)","theta_range":"0,pi","phi_range":"0,2*pi"}
-- Implicit 3D surface: {"kind":"implicit3d","expression":"x^2+y^2+z^2=1","x_range":"-1.5,1.5","y_range":"-1.5,1.5","z_range":"-1.5,1.5"}
-- 3D parametric: {"kind":"parametric3d","x_expression":"cos(t)","y_expression":"sin(t)","z_expression":"t/5","t_range":"0,4*pi"}
-- Vector field: {"kind":"vector_field_2d","x_expression":"-y","y_expression":"x","x_range":"-5,5","y_range":"-5,5"}
-- 3D vectors: {"kind":"vector3d","vectors":"1,2,3:red:v1; 0,0,0->3,4,1:blue:v2"}
-
-If the source has `x=...`, `y=...`, and `z=...` as functions of `t`, use kind `parametric3d`; do not use kind `surface`.
-If the source is a single equation involving x, y, and z, use kind `implicit3d`. If the source is r=f(theta,phi), use kind `spherical`.
-
-Also pass `plot_caption` when a short caption helps. Use `plot_position` only when needed; valid values match geometry positions such as `after_key_formula`, `before_answer`, and `after_answer`."""
-
-AUTO_RENDER_PROMPT = """你拥有两个可用的数学渲染工具：
-1. `render_math_solution_card`：把完整数学解答渲染成高质量图片并直接发送给用户。
-2. `render_latex_formula`：把单条 LaTeX 公式或普通数学表达式渲染成高质量图片并直接发送给用户。
-
-当用户的问题明显是数学题、推导题、公式题，或者答案里有较多公式时，你可以主动调用渲染工具。
-优先在这些场景使用：
-- 多步推导、证明、矩阵、向量、微积分、概率统计、方程求解
-- 用户明确想要更清晰、适合转发、适合截图的答案
-
-使用规则：
-- 可以自由选择图片风格，`style_hint` 可用 paper、notebook、blackboard、aurora，也可以结合语义自行挑选。
-- 如果已经发送了图片，后续文字尽量简短，不要再把整段答案完整重复一遍。
-- 如果用户明确要求只要纯文本，不要调用渲染工具。"""
-
-IMAGE_MATH_TOOL_AWARENESS_PROMPT = """当前对话包含用户上传的图片。
-如果你识别到图片里是数学题、公式、手写推导、试卷、课本例题，或其他明显的数学内容，请记住你可以调用以下工具：
-- `render_math_solution_card`：把完整解答整理成高质量数学图卡并直接发送给用户。
-- `render_latex_formula`：把单个公式或普通数学表达式整理成清晰图片并直接发送给用户。
-如果图片内容不是数学相关，就忽略这条提醒，按正常识图对话处理。"""
-
-IMAGE_MATH_AUTO_RENDER_PROMPT = """当前用户很可能上传了数学题图片或截图，并希望你直接讲解或解答。
-处理这类请求时：
-- 先理解图片中的题目内容，再组织答案。
-- 如果属于数学题讲解、步骤推导、证明、求解、公式整理，优先使用 `render_math_solution_card` 输出高质量解答图。
-- 如果只是单个公式或表达式需要更清晰展示，优先使用 `render_latex_formula`。
-- 不要因为可以使用 Python 或代码工具就默认走代码式回复；除非用户明确要求代码、纯计算验证，或渲染工具明显不适合，否则优先使用数学渲染工具交付结果。
-- 如确实需要借助其他工具辅助计算，也应尽量把最终结果整理为清晰的数学图卡发给用户。"""
-
-PRE_REPLY_SYSTEM_PROMPT = """你是 AstrBot 的回复助手。请根据当前人设风格，用自然、简短、像正常聊天一样的一句话告诉用户：请求已经开始处理。
-要求：
-1. 只输出一句自然回复，不要解释流程。
-2. 不要使用 Markdown、列表、代码块。
-3. 不要提到“系统提示词”“工具调用”“插件配置”等内部术语。
-4. 语气贴近当前人设，但内容要明确表达“已经开始整理并准备发图”。"""
-
-DEFAULT_FREE_LAYOUT_MARKDOWN_PROMPT = """当你希望把整张图卡排得更自然、更像讲义或笔记，而不是固定分成“题目 / 关键公式 / 解答 / 最终答案”几个区块时，请这样做：
-- 把 `layout_mode` 设为 `free`
-- 把主要内容写入 `markdown_content`
-- `markdown_content` 允许使用 Markdown 标题、列表、强调、引用、表格，也允许混合 `$...$` 和 `$$...$$` 数学公式
-- 如果同时传入 `geometry_scene_json` 或 `plot_spec_json`，图会由插件单独插入；不要在 `markdown_content` 末尾留下“几何示意图：”“函数图像：”“如下图所示：”这类空占位，正文必须包含完整证明或解题步骤
-- 适合证明题、讲解题、长推导、图文混合说明、希望更自由排版的场景
-- 如果只是标准问答、短解题、结构清晰的题目，也可以继续使用 `structured` 布局"""
-
-
-GEOMETRY_TOOL_AWARENESS_PROMPT = """当题目涉及几何、解析几何、三角形、圆、角度关系、辅助线或图形证明时，请记住：
-- `render_math_solution_card` 除了普通数学解答，还支持 `geometry_scene_json`
-- `geometry_scene_json` 应该是一个 JSON 字符串，用来描述几何示意图
-- 你可以在同一张解答图里同时给出文字解答和几何关系图
-- 几何图的坐标可以是“示意图坐标”，重点是关系清晰，不要求严格按真实比例
-- 适合画：三角形、圆、半圆、辅助线、角标、点位关系图、简单坐标几何示意图"""
-
-IMAGE_GEOMETRY_AUTO_RENDER_PROMPT = """如果用户上传的是几何题图片、手写辅助图、试卷里的几何证明题，或任何明显需要画图辅助理解的数学图片，请优先考虑：
-- 先理解图中题意，再组织解答
-- 若几何示意图能明显帮助用户理解，请调用 `render_math_solution_card`
-- 在该工具里补充 `geometry_scene_json`，把关键点、线段、圆、辅助线、角标和关系图一起画出来
-- 图形可以是清晰的示意图，不必追求严格比例，但关系必须正确
-- 除非用户明确只要纯文本，否则不要只是冷冰冰给代码或算式，尽量把最终结果整理成图卡交付"""
-
-
-GEOMETRY_SCHEMA_REMINDER_PROMPT = """When you provide `geometry_scene_json` or `geometry_scene`, return a plain JSON object using supported keys such as `points`, `segments`, `lines`, `rays`, `circles`, `polygons`, `angle_marks`, and `annotations`.
-Do not invent a custom DSL like `{ "type": "GeometryScene", "setup": [...] }`.
-Prefer the canonical field names: point `name`, segment/angle `from` + `to`, circle `orientation`, and numeric `offset` for label placement.
-Prefer `points` as an array, but compact point maps like `"points": {"A": [0, 0], "B": {"x": 1, "y": 0}}` are also accepted.
-Use `segments` for finite edges like `AD`, `BD`, or `OD`; use `lines` only for infinite straight lines defined by `through: ["A", "B"]`.
-If the figure is a semicircle, express it explicitly with `type: "semicircle_upper"` / `semicircle_lower` / `semicircle_left` / `semicircle_right`, or with `semicircle: true` plus `orientation`.
-If you need a semicircle or an auxiliary construction, express it with normal points, segments, labels, and other supported geometry fields."""
-
-
 class MathRenderPlugin(Star):
     def __init__(self, context: Context, config: AstrBotConfig | None = None) -> None:
         super().__init__(context)
@@ -333,18 +108,26 @@ class MathRenderPlugin(Star):
         self.renderer = MathRenderService(self, self.config, plugin_name=PLUGIN_NAME)
         self.plotter = _LazyPlotter(self.config, self.renderer.temp_dir, debug=self._debug)
         self._plot_lock: asyncio.Lock | None = None
+        self._web_api_registered = register_math_render_web_api(context, self)
 
     async def initialize(self) -> None:
         await self.renderer.prepare()
-        logger.info("math_render plugin initialized. temp_dir=%s", self.renderer.temp_dir)
-        self._debug("initialized with temp_dir=%s", self.renderer.temp_dir)
+        logger.info(
+            "math_render plugin initialized. temp_dir=%s web_api=%s",
+            self.renderer.temp_dir,
+            self._web_api_registered,
+        )
+        self._debug("initialized with temp_dir=%s web_api=%s", self.renderer.temp_dir, self._web_api_registered)
 
     async def terminate(self) -> None:
-        """Release plotting figures and cancel plugin-owned rendering state."""
+        """Release plotting figures and close persistent local browser."""
 
         release = getattr(getattr(self, "plotter", None), "release", None)
         if callable(release):
             release()
+        renderer_close = getattr(getattr(self, "renderer", None), "close", None)
+        if callable(renderer_close):
+            await renderer_close()
         self._plot_lock = None
         debug = getattr(self, "_debug", None)
         if callable(debug):
@@ -401,25 +184,30 @@ class MathRenderPlugin(Star):
 
         existing = req.system_prompt.strip()
         prompt_parts = [existing]
-        if is_math_text or is_image_math_request:
-            prompt_parts.append(AUTO_RENDER_PROMPT)
-        if plot_tool_prompt_enabled and is_plot_text:
-            prompt_parts.append(self._text("plot_tool_awareness_prompt", PLOT_TOOL_AWARENESS_PROMPT))
-        if self._bool("plot_in_solution_card_enabled", True) and (
-            is_math_text or is_plot_text or is_image_math_request
-        ):
-            prompt_parts.append(self._text("plot_solution_card_prompt", PLOT_IN_SOLUTION_CARD_PROMPT))
-        if has_image and image_tool_prompt_enabled:
-            prompt_parts.append(self._text("image_math_tool_awareness_prompt", IMAGE_MATH_TOOL_AWARENESS_PROMPT))
-        if is_image_math_request:
-            prompt_parts.append(self._text("image_math_auto_render_prompt", IMAGE_MATH_AUTO_RENDER_PROMPT))
-        if geometry_tool_prompt_enabled and (is_geometry_text or has_image):
-            prompt_parts.append(self._text("geometry_tool_awareness_prompt", GEOMETRY_TOOL_AWARENESS_PROMPT))
-            prompt_parts.append(GEOMETRY_SCHEMA_REMINDER_PROMPT)
-        if geometry_tool_prompt_enabled and has_image and self._bool("image_geometry_auto_render_prompt_enabled", True):
-            prompt_parts.append(self._text("image_geometry_auto_render_prompt", IMAGE_GEOMETRY_AUTO_RENDER_PROMPT))
-        if self._bool("llm_render_layout_prompt_enabled", True):
-            prompt_parts.append(self._text("llm_render_layout_prompt", DEFAULT_FREE_LAYOUT_MARKDOWN_PROMPT))
+
+        # Casual non-math images only get a lightweight 1-sentence hint to save ~1,000 tokens.
+        if has_image and not (is_math_text or is_geometry_text or is_plot_text or is_image_math_request):
+            prompt_parts.append(IMAGE_MATH_BRIEF_AWARENESS_PROMPT)
+        else:
+            if is_math_text or is_image_math_request:
+                prompt_parts.append(AUTO_RENDER_PROMPT)
+            if plot_tool_prompt_enabled and is_plot_text:
+                prompt_parts.append(self._text("plot_tool_awareness_prompt", PLOT_TOOL_AWARENESS_PROMPT))
+            if self._bool("plot_in_solution_card_enabled", True) and (
+                is_math_text or is_plot_text or is_image_math_request
+            ):
+                prompt_parts.append(self._text("plot_solution_card_prompt", PLOT_IN_SOLUTION_CARD_PROMPT))
+            if has_image and image_tool_prompt_enabled:
+                prompt_parts.append(self._text("image_math_tool_awareness_prompt", IMAGE_MATH_TOOL_AWARENESS_PROMPT))
+            if is_image_math_request:
+                prompt_parts.append(self._text("image_math_auto_render_prompt", IMAGE_MATH_AUTO_RENDER_PROMPT))
+            if geometry_tool_prompt_enabled and (is_geometry_text or is_image_math_request):
+                prompt_parts.append(self._text("geometry_tool_awareness_prompt", GEOMETRY_TOOL_AWARENESS_PROMPT))
+                prompt_parts.append(GEOMETRY_SCHEMA_REMINDER_PROMPT)
+            if geometry_tool_prompt_enabled and is_image_math_request and self._bool("image_geometry_auto_render_prompt_enabled", True):
+                prompt_parts.append(self._text("image_geometry_auto_render_prompt", IMAGE_GEOMETRY_AUTO_RENDER_PROMPT))
+            if self._bool("llm_render_layout_prompt_enabled", True):
+                prompt_parts.append(self._text("llm_render_layout_prompt", DEFAULT_FREE_LAYOUT_MARKDOWN_PROMPT))
         req.system_prompt = "\n\n".join(part for part in prompt_parts if part).strip()
         self._debug(
             "auto render prompt injected has_image=%s image_tool_prompt_enabled=%s geometry_tool_prompt_enabled=%s plot_tool_prompt_enabled=%s is_math_text=%s is_geometry_text=%s is_plot_text=%s is_image_math_request=%s message=%r",
@@ -479,11 +267,22 @@ class MathRenderPlugin(Star):
         try:
             await self._maybe_send_pre_reply(event, scene="solution", trigger="manual", original_text=question)
             content = await self._solve_question(event, question)
+        except Exception as exc:
+            logger.exception("mathsolveimg solve failed")
+            yield event.plain_result(f"解题失败: {exc}")
+            return
+
+        try:
             content = await self._materialize_plot_for_card(content)
             image_path = await self.renderer.render_solution_card(content)
         except Exception as exc:
-            logger.exception("mathsolveimg render failed")
-            yield event.plain_result(f"解答出图失败: {exc}")
+            logger.exception("mathsolveimg render failed; falling back to text answer")
+            fallback_parts = [p for p in [content.markdown_content, content.summary, content.answer, content.final_answer] if p and p.strip()]
+            fallback_body = "\n\n".join(fallback_parts).strip()
+            if fallback_body:
+                yield event.plain_result(f"出图失败（{exc}），已保留文字解答：\n\n{fallback_body}")
+            else:
+                yield event.plain_result(f"解答出图失败: {exc}")
             return
 
         yield self._image_result_for_send(event, image_path)
@@ -665,16 +464,41 @@ class MathRenderPlugin(Star):
             return
         yield self._image_result_for_send(event, result.path)
 
+    @filter.command(CANVAS_COMMANDS[0], alias=list(CANVAS_COMMANDS[1:]))
+    async def mathcanvas(self, event: AstrMessageEvent):
+        payload = self._extract_payload(event.message_str, CANVAS_COMMANDS)
+        if not payload:
+            yield event.plain_result(
+                "用法: /mathcanvas <plot_spec JSON>\n"
+                "支持微积分(integral/taylor/fourier)、微分方程(slope_field/phase_portrait/ode3d)、"
+                "线代(linear_transform/matrix_heatmap)、概率统计(distribution/data_plot)、"
+                "复变(complex_domain)、分形(fractal)以及自由多图层画布(canvas)。\n"
+                '示例: /mathcanvas {"kind":"taylor","expression":"sin(x)","orders":[1,3,5]}'
+            )
+            return
+        try:
+            spec = self._parse_plot_spec_json(payload)
+            if not spec:
+                raise ValueError("请提供合法的 JSON 对象。")
+            result = await self._run_plot_spec(spec)
+        except Exception as exc:
+            logger.exception("mathcanvas command failed")
+            yield event.plain_result(f"高级绘图失败: {exc}")
+            return
+        yield self._image_result_for_send(event, result.path)
+
     @filter.command("plotstatus")
     async def plotstatus(self, event: AstrMessageEvent):
         yield event.plain_result(self._plot_status_text())
 
+    @filter.permission_type(filter.PermissionType.ADMIN)
     @filter.command(CLEANUP_COMMANDS[0], alias=list(CLEANUP_COMMANDS[1:]))
     async def mathimgcleanup(self, event: AstrMessageEvent):
         removed = await self.renderer.cleanup_temp_files(purge_all=True)
         self._debug("manual cleanup removed=%s", removed)
         yield event.plain_result(f"已清理 {removed} 个渲染临时文件。")
 
+    @filter.permission_type(filter.PermissionType.ADMIN)
     @filter.command(PLOT_CLEAR_CACHE_COMMANDS[0], alias=list(PLOT_CLEAR_CACHE_COMMANDS[1:]))
     async def plotclearcache(self, event: AstrMessageEvent):
         """Clear only plot cache files, leaving formula and solution cards intact."""
@@ -802,523 +626,31 @@ class MathRenderPlugin(Star):
             return
         yield self._tool_direct_send_result()
 
-    @filter.llm_tool(name="plot_function")
-    async def plot_function_tool(
+    @filter.llm_tool(name="plot_math_graph")
+    async def plot_math_graph_tool(
         self,
         event: AstrMessageEvent,
-        expression: str,
-        x_range: str = "",
-        title: str = "",
-        xlabel: str = "",
-        ylabel: str = "",
+        spec_json: str,
     ):
-        """Draw a one-variable function graph y=f(x) and send the image to the user.
+        """Draw any 2D/3D math graph, university math visualization, or custom multi-layer canvas and send the image to the user.
 
         Args:
-            expression(string): Function expression in x, for example sin(x), x**2, or exp(-x**2).
-            x_range(string): Optional x range as "min,max", for example "-10,10".
-            title(string): Optional plot title.
-            xlabel(string): Optional x-axis label.
-            ylabel(string): Optional y-axis label.
+            spec_json(string): JSON object describing the plot. Set `kind` to one of:
+                - Classic 2D/3D: `function`, `multiple`, `implicit`, `polar`, `parametric`, `surface`, `multiple_surfaces`, `spherical`, `implicit3d`, `parametric3d`, `vector_field_2d`, `vector3d`.
+                - Calculus: `integral` (definite integral area / Riemann sum / tangents), `taylor` (Taylor polynomial approximations), `fourier` (Fourier partial sums).
+                - ODE and Dynamics: `slope_field` (1st-order ODE y'=f(x,y) + RK4 curves), `phase_portrait` (2D autonomous system streamplot), `ode3d` (3D ODE trajectory like Lorenz attractor).
+                - Linear Algebra: `linear_transform` (2x2 matrix grid + unit circle + eigenvectors), `matrix_heatmap` (annotated matrix heatmap).
+                - Probability and Stats: `distribution` (normal/t/chi2/f/exp/uniform/gamma/beta/binomial/poisson PDF/CDF + shaded CI), `data_plot` (scatter/line/bar/hist + polynomial regression fit).
+                - Complex and Fractals: `complex_domain` (domain coloring of w=f(z)), `fractal` (Mandelbrot/Julia set).
+                - Free Canvas: `canvas` (arbitrary multi-layer composition with `layers` and optional `subplots`: function, parametric, implicit, fill_between, region/linear-programming inequalities, points, segments, vectors, hline, vline, circle, ellipse, polygon, slope_field, vector_field, text).
         """
         try:
-            expression = self._strip_equation_lhs(expression, allowed_lhs=("y", "f(x)"))
-            result = await self._run_plotter(
-                "plot_function",
-                expression,
-                x_range=x_range,
-                title=title,
-                xlabel=xlabel,
-                ylabel=ylabel,
-            )
+            spec = self._parse_plot_spec_json(spec_json)
+            if not spec:
+                raise ValueError("spec_json must be a non-empty JSON object.")
+            result = await self._run_plot_spec(spec)
         except Exception as exc:
-            logger.exception("plot_function tool failed")
-            yield f"Plot failed: {exc}"
-            return
-        fallback = await self._send_image_from_tool(event, result.path, result.description)
-        if fallback:
-            yield fallback
-            return
-        yield self._tool_direct_send_result(result.description)
-
-    @filter.llm_tool(name="plot_multiple")
-    async def plot_multiple_tool(
-        self,
-        event: AstrMessageEvent,
-        expressions: str,
-        x_range: str = "",
-        title: str = "",
-        xlabel: str = "",
-        ylabel: str = "",
-    ):
-        """Draw multiple one-variable function graphs in one coordinate system.
-
-        Args:
-            expressions(string): Comma-separated expressions in x, for example "sin(x), cos(x), x**2".
-            x_range(string): Optional x range as "min,max".
-            title(string): Optional plot title.
-            xlabel(string): Optional x-axis label.
-            ylabel(string): Optional y-axis label.
-        """
-        try:
-            expressions = self._normalize_expression_list(expressions, allowed_lhs=("y", "f(x)"))
-            result = await self._run_plotter(
-                "plot_multiple",
-                expressions,
-                x_range=x_range,
-                title=title,
-                xlabel=xlabel,
-                ylabel=ylabel,
-            )
-        except Exception as exc:
-            logger.exception("plot_multiple tool failed")
-            yield f"Plot failed: {exc}"
-            return
-        fallback = await self._send_image_from_tool(event, result.path, result.description)
-        if fallback:
-            yield fallback
-            return
-        yield self._tool_direct_send_result(result.description)
-
-    @filter.llm_tool(name="plot_implicit")
-    async def plot_implicit_tool(
-        self,
-        event: AstrMessageEvent,
-        equation: str,
-        x_range: str = "",
-        y_range: str = "",
-        title: str = "",
-        xlabel: str = "",
-        ylabel: str = "",
-    ):
-        """Draw an implicit equation F(x,y)=0 or an equation containing '='.
-
-        Args:
-            equation(string): Equation such as "x**2+y**2-1" or "x**2+y**2=1".
-            x_range(string): Optional x range as "min,max".
-            y_range(string): Optional y range as "min,max".
-            title(string): Optional plot title.
-            xlabel(string): Optional x-axis label.
-            ylabel(string): Optional y-axis label.
-        """
-        try:
-            result = await self._run_plotter(
-                "plot_implicit",
-                equation,
-                x_range=x_range,
-                y_range=y_range,
-                title=title,
-                xlabel=xlabel,
-                ylabel=ylabel,
-            )
-        except Exception as exc:
-            logger.exception("plot_implicit tool failed")
-            yield f"Plot failed: {exc}"
-            return
-        fallback = await self._send_image_from_tool(event, result.path, result.description)
-        if fallback:
-            yield fallback
-            return
-        yield self._tool_direct_send_result(result.description)
-
-    @filter.llm_tool(name="plot_polar")
-    async def plot_polar_tool(
-        self,
-        event: AstrMessageEvent,
-        expression: str,
-        theta_range: str = "",
-        title: str = "",
-    ):
-        """Draw a polar curve r=f(theta).
-
-        Args:
-            expression(string): Polar expression in theta, for example sin(3*theta).
-            theta_range(string): Optional theta range as "min,max"; pi is supported.
-            title(string): Optional plot title.
-        """
-        try:
-            expression = self._strip_equation_lhs(expression, allowed_lhs=("r", "r(theta)", "r(θ)"))
-            result = await self._run_plotter("plot_polar", expression, theta_range=theta_range, title=title)
-        except Exception as exc:
-            logger.exception("plot_polar tool failed")
-            yield f"Plot failed: {exc}"
-            return
-        fallback = await self._send_image_from_tool(event, result.path, result.description)
-        if fallback:
-            yield fallback
-            return
-        yield self._tool_direct_send_result(result.description)
-
-    @filter.llm_tool(name="plot_parametric")
-    async def plot_parametric_tool(
-        self,
-        event: AstrMessageEvent,
-        x_expression: str,
-        y_expression: str,
-        t_range: str = "",
-        title: str = "",
-        xlabel: str = "",
-        ylabel: str = "",
-    ):
-        """Draw a 2D parametric curve x=f(t), y=g(t).
-
-        Args:
-            x_expression(string): x(t), for example cos(t).
-            y_expression(string): y(t), for example sin(t).
-            t_range(string): Optional t range as "min,max"; pi is supported.
-            title(string): Optional plot title.
-            xlabel(string): Optional x-axis label.
-            ylabel(string): Optional y-axis label.
-        """
-        try:
-            x_expression = self._strip_equation_lhs(x_expression, allowed_lhs=("x", "x(t)"))
-            y_expression = self._strip_equation_lhs(y_expression, allowed_lhs=("y", "y(t)"))
-            result = await self._run_plotter(
-                "plot_parametric",
-                x_expression,
-                y_expression,
-                t_range=t_range,
-                title=title,
-                xlabel=xlabel,
-                ylabel=ylabel,
-            )
-        except Exception as exc:
-            logger.exception("plot_parametric tool failed")
-            yield f"Plot failed: {exc}"
-            return
-        fallback = await self._send_image_from_tool(event, result.path, result.description)
-        if fallback:
-            yield fallback
-            return
-        yield self._tool_direct_send_result(result.description)
-
-    @filter.llm_tool(name="plot_3d_function")
-    async def plot_3d_function_tool(
-        self,
-        event: AstrMessageEvent,
-        expression: str,
-        x_range: str = "",
-        y_range: str = "",
-        title: str = "",
-        xlabel: str = "",
-        ylabel: str = "",
-        zlabel: str = "",
-    ):
-        """Draw a 3D surface z=f(x,y).
-
-        Use this for surfaces with one z expression in x and y. If the target is
-        a 3D parametric curve such as x=sin(2*t), y=cos(3*t), z=t/4, call
-        plot_3d_parametric instead.
-
-        Args:
-            expression(string): Surface expression in x and y, for example sin(sqrt(x**2+y**2)). Do not pass x=..., y=..., z=... parametric equations here.
-            x_range(string): Optional x range as "min,max".
-            y_range(string): Optional y range as "min,max".
-            title(string): Optional plot title.
-            xlabel(string): Optional x-axis label.
-            ylabel(string): Optional y-axis label.
-            zlabel(string): Optional z-axis label.
-        """
-        try:
-            parametric_parts = self._parse_3d_parametric_equations(expression)
-            if parametric_parts:
-                self._debug("rerouting plot_3d_function parametric payload to plot_3d_parametric expression=%r", expression)
-                result = await self._run_plotter(
-                    "plot_parametric_3d",
-                    parametric_parts["x"],
-                    parametric_parts["y"],
-                    parametric_parts["z"],
-                    title=title or "3D Parametric Curve",
-                    xlabel=xlabel,
-                    ylabel=ylabel,
-                    zlabel=zlabel,
-                )
-            else:
-                expression = self._strip_equation_lhs(
-                    expression,
-                    allowed_lhs=("z", "z(x,y)", "f(x,y)"),
-                )
-                result = await self._run_plotter(
-                    "plot_surface",
-                    expression,
-                    x_range=x_range,
-                    y_range=y_range,
-                    title=title,
-                    xlabel=xlabel,
-                    ylabel=ylabel,
-                    zlabel=zlabel,
-                )
-        except Exception as exc:
-            logger.exception("plot_3d_function tool failed")
-            yield f"Plot failed: {exc}"
-            return
-        fallback = await self._send_image_from_tool(event, result.path, result.description)
-        if fallback:
-            yield fallback
-            return
-        yield self._tool_direct_send_result(result.description)
-
-    @filter.llm_tool(name="plot_3d_multiple")
-    async def plot_3d_multiple_tool(
-        self,
-        event: AstrMessageEvent,
-        expressions: str,
-        x_range: str = "",
-        y_range: str = "",
-        title: str = "",
-        xlabel: str = "",
-        ylabel: str = "",
-        zlabel: str = "",
-    ):
-        """Draw multiple 3D surfaces z=f(x,y) in one 3D coordinate system.
-
-        Args:
-            expressions(string): Comma-separated surface expressions in x and y, for example "x**2+y**2, sqrt(x**2+y**2)".
-            x_range(string): Optional x range as "min,max".
-            y_range(string): Optional y range as "min,max".
-            title(string): Optional plot title.
-            xlabel(string): Optional x-axis label.
-            ylabel(string): Optional y-axis label.
-            zlabel(string): Optional z-axis label.
-        """
-        try:
-            expressions = self._normalize_expression_list(expressions, allowed_lhs=("z", "z(x,y)", "f(x,y)"))
-            result = await self._run_plotter(
-                "plot_multiple_surfaces",
-                expressions,
-                x_range=x_range,
-                y_range=y_range,
-                title=title,
-                xlabel=xlabel,
-                ylabel=ylabel,
-                zlabel=zlabel,
-            )
-        except Exception as exc:
-            logger.exception("plot_3d_multiple tool failed")
-            yield f"Plot failed: {exc}"
-            return
-        fallback = await self._send_image_from_tool(event, result.path, result.description)
-        if fallback:
-            yield fallback
-            return
-        yield self._tool_direct_send_result(result.description)
-
-    @filter.llm_tool(name="plot_3d_spherical")
-    async def plot_3d_spherical_tool(
-        self,
-        event: AstrMessageEvent,
-        expression: str,
-        theta_range: str = "",
-        phi_range: str = "",
-        title: str = "",
-        xlabel: str = "",
-        ylabel: str = "",
-        zlabel: str = "",
-    ):
-        """Draw a spherical-coordinate 3D surface r=f(theta,phi).
-
-        Args:
-            expression(string): Radius expression in theta and phi, for example "1+0.3*sin(4*theta)*cos(3*phi)".
-            theta_range(string): Optional theta range as "min,max"; default is "0,pi".
-            phi_range(string): Optional phi range as "min,max"; default is "0,2*pi".
-            title(string): Optional plot title.
-            xlabel(string): Optional x-axis label.
-            ylabel(string): Optional y-axis label.
-            zlabel(string): Optional z-axis label.
-        """
-        try:
-            expression = self._strip_equation_lhs(expression, allowed_lhs=("r", "r(theta,phi)", "r(θ,φ)"))
-            result = await self._run_plotter(
-                "plot_spherical_3d",
-                expression,
-                theta_range=theta_range,
-                phi_range=phi_range,
-                title=title,
-                xlabel=xlabel,
-                ylabel=ylabel,
-                zlabel=zlabel,
-            )
-        except Exception as exc:
-            logger.exception("plot_3d_spherical tool failed")
-            yield f"Plot failed: {exc}"
-            return
-        fallback = await self._send_image_from_tool(event, result.path, result.description)
-        if fallback:
-            yield fallback
-            return
-        yield self._tool_direct_send_result(result.description)
-
-    @filter.llm_tool(name="plot_implicit_3d")
-    async def plot_implicit_3d_tool(
-        self,
-        event: AstrMessageEvent,
-        equation: str,
-        x_range: str = "",
-        y_range: str = "",
-        z_range: str = "",
-        title: str = "",
-        xlabel: str = "",
-        ylabel: str = "",
-        zlabel: str = "",
-    ):
-        """Draw an implicit 3D surface F(x,y,z)=0.
-
-        Args:
-            equation(string): Equation such as "x**2+y**2+z**2=1" or zero-form "x**2+y**2-z**2-1".
-            x_range(string): Optional x range as "min,max".
-            y_range(string): Optional y range as "min,max".
-            z_range(string): Optional z range as "min,max".
-            title(string): Optional plot title.
-            xlabel(string): Optional x-axis label.
-            ylabel(string): Optional y-axis label.
-            zlabel(string): Optional z-axis label.
-        """
-        try:
-            result = await self._run_plotter(
-                "plot_implicit_3d",
-                equation,
-                x_range=x_range,
-                y_range=y_range,
-                z_range=z_range,
-                title=title,
-                xlabel=xlabel,
-                ylabel=ylabel,
-                zlabel=zlabel,
-            )
-        except Exception as exc:
-            logger.exception("plot_implicit_3d tool failed")
-            yield f"Plot failed: {exc}"
-            return
-        fallback = await self._send_image_from_tool(event, result.path, result.description)
-        if fallback:
-            yield fallback
-            return
-        yield self._tool_direct_send_result(result.description)
-
-    @filter.llm_tool(name="plot_3d_parametric")
-    async def plot_3d_parametric_tool(
-        self,
-        event: AstrMessageEvent,
-        x_expression: str,
-        y_expression: str,
-        z_expression: str,
-        t_range: str = "",
-        title: str = "",
-        xlabel: str = "",
-        ylabel: str = "",
-        zlabel: str = "",
-    ):
-        """Draw a 3D parametric curve x=f(t), y=g(t), z=h(t).
-
-        Args:
-            x_expression(string): x(t), for example cos(t).
-            y_expression(string): y(t), for example sin(t).
-            z_expression(string): z(t), for example t/5.
-            t_range(string): Optional t range as "min,max"; pi is supported.
-            title(string): Optional plot title.
-            xlabel(string): Optional x-axis label.
-            ylabel(string): Optional y-axis label.
-            zlabel(string): Optional z-axis label.
-        """
-        try:
-            x_expression = self._strip_equation_lhs(x_expression, allowed_lhs=("x", "x(t)"))
-            y_expression = self._strip_equation_lhs(y_expression, allowed_lhs=("y", "y(t)"))
-            z_expression = self._strip_equation_lhs(z_expression, allowed_lhs=("z", "z(t)"))
-            result = await self._run_plotter(
-                "plot_parametric_3d",
-                x_expression,
-                y_expression,
-                z_expression,
-                t_range=t_range,
-                title=title,
-                xlabel=xlabel,
-                ylabel=ylabel,
-                zlabel=zlabel,
-            )
-        except Exception as exc:
-            logger.exception("plot_3d_parametric tool failed")
-            yield f"Plot failed: {exc}"
-            return
-        fallback = await self._send_image_from_tool(event, result.path, result.description)
-        if fallback:
-            yield fallback
-            return
-        yield self._tool_direct_send_result(result.description)
-
-    @filter.llm_tool(name="plot_vector_3d")
-    async def plot_vector_3d_tool(
-        self,
-        event: AstrMessageEvent,
-        vectors: str,
-        title: str = "",
-        xlabel: str = "",
-        ylabel: str = "",
-        zlabel: str = "",
-    ):
-        """Draw finite 3D vectors as arrows in space.
-
-        Args:
-            vectors(string): Semicolon-separated vector definitions. Use "x,y,z:color:label" from origin or "x1,y1,z1->x2,y2,z2:color:label".
-            title(string): Optional plot title.
-            xlabel(string): Optional x-axis label.
-            ylabel(string): Optional y-axis label.
-            zlabel(string): Optional z-axis label.
-        """
-        try:
-            result = await self._run_plotter(
-                "plot_vectors_3d",
-                vectors,
-                title=title,
-                xlabel=xlabel,
-                ylabel=ylabel,
-                zlabel=zlabel,
-            )
-        except Exception as exc:
-            logger.exception("plot_vector_3d tool failed")
-            yield f"Plot failed: {exc}"
-            return
-        fallback = await self._send_image_from_tool(event, result.path, result.description)
-        if fallback:
-            yield fallback
-            return
-        yield self._tool_direct_send_result(result.description)
-
-    @filter.llm_tool(name="plot_vector_field_2d")
-    async def plot_vector_field_2d_tool(
-        self,
-        event: AstrMessageEvent,
-        x_expression: str,
-        y_expression: str,
-        x_range: str = "",
-        y_range: str = "",
-        title: str = "",
-        xlabel: str = "",
-        ylabel: str = "",
-    ):
-        """Draw a 2D vector field F=(Fx(x,y), Fy(x,y)).
-
-        Args:
-            x_expression(string): Fx(x,y), for example -y.
-            y_expression(string): Fy(x,y), for example x.
-            x_range(string): Optional x range as "min,max".
-            y_range(string): Optional y range as "min,max".
-            title(string): Optional plot title.
-            xlabel(string): Optional x-axis label.
-            ylabel(string): Optional y-axis label.
-        """
-        try:
-            result = await self._run_plotter(
-                "plot_vector_field_2d",
-                x_expression,
-                y_expression,
-                x_range=x_range,
-                y_range=y_range,
-                title=title,
-                xlabel=xlabel,
-                ylabel=ylabel,
-            )
-        except Exception as exc:
-            logger.exception("plot_vector_field_2d tool failed")
+            logger.exception("plot_math_graph tool failed")
             yield f"Plot failed: {exc}"
             return
         fallback = await self._send_image_from_tool(event, result.path, result.description)
@@ -1562,7 +894,7 @@ class MathRenderPlugin(Star):
         image_path: str | Path,
         description: str = "",
     ) -> str | None:
-        chain, prepared_path = self._image_chain_for_send(image_path)
+        chain, prepared_path = await asyncio.to_thread(self._image_chain_for_send, image_path)
         if chain is None or prepared_path is None:
             logger.error("math_render tool image send failed: prepared image is missing for %s", image_path)
             return "图片已经生成，但发送前找不到图片文件；请查看 AstrBot 日志。"
@@ -1924,6 +1256,41 @@ class MathRenderPlugin(Star):
             "vector_3d": "vector3d",
             "3d_vector": "vector3d",
             "plot_vector_3d": "vector3d",
+            "riemann": "integral",
+            "riemann_sum": "integral",
+            "definite_integral": "integral",
+            "area": "integral",
+            "taylor_series": "taylor",
+            "maclaurin": "taylor",
+            "fourier_series": "fourier",
+            "direction_field": "slope_field",
+            "ode": "slope_field",
+            "ode_2d": "phase_portrait",
+            "phase_plane": "phase_portrait",
+            "lorenz": "ode3d",
+            "attractor": "ode3d",
+            "ode_3d": "ode3d",
+            "matrix_transform": "linear_transform",
+            "eigenvectors": "linear_transform",
+            "heatmap": "matrix_heatmap",
+            "matrix": "matrix_heatmap",
+            "probability": "distribution",
+            "pdf": "distribution",
+            "cdf": "distribution",
+            "normal": "distribution",
+            "regression": "data_plot",
+            "scatter": "data_plot",
+            "histogram": "data_plot",
+            "hist": "data_plot",
+            "domain_coloring": "complex_domain",
+            "complex": "complex_domain",
+            "mandelbrot": "fractal",
+            "julia": "fractal",
+            "free_canvas": "canvas",
+            "custom": "canvas",
+            "multi_layer": "canvas",
+            "linear_programming": "canvas",
+            "subplots": "canvas",
         }
         kind = kind_aliases.get(kind, kind)
         if not kind:
@@ -2062,10 +1429,153 @@ class MathRenderPlugin(Star):
                 ylabel=ylabel,
                 zlabel=zlabel,
             )
+        if kind == "integral":
+            return self.plotter.plot_integral(
+                expression,
+                lower_expression=self._plot_spec_text(spec, "lower_expression", "lower", "g_expression"),
+                a=float(spec.get("a", spec.get("start", 0.0))),
+                b=float(spec.get("b", spec.get("end", 1.0))),
+                x_range=x_range,
+                riemann_n=int(spec.get("riemann_n", spec.get("n", 0)) or 0),
+                method=self._plot_spec_text(spec, "method") or "midpoint",
+                tangent_at=spec.get("tangent_at"),
+                title=title,
+                xlabel=xlabel or "x",
+                ylabel=ylabel or "y",
+            )
+        if kind == "taylor":
+            return self.plotter.plot_taylor(
+                expression,
+                center=float(spec.get("center", spec.get("x0", 0.0))),
+                orders=spec.get("orders"),
+                x_range=x_range or "-4,4",
+                title=title,
+            )
+        if kind == "fourier":
+            return self.plotter.plot_fourier(
+                preset=self._plot_spec_text(spec, "preset") or "square",
+                expression=expression,
+                harmonics=spec.get("harmonics") or spec.get("orders"),
+                period=float(spec.get("period", 2.0 * 3.141592653589793)),
+                x_range=x_range,
+                title=title,
+            )
+        if kind == "slope_field":
+            return self.plotter.plot_slope_field(
+                expression,
+                x_range=x_range or "-5,5",
+                y_range=y_range or "-5,5",
+                initial_conditions=spec.get("initial_conditions"),
+                density=int(spec.get("density", 20) or 20),
+                title=title,
+            )
+        if kind == "phase_portrait":
+            return self.plotter.plot_phase_portrait(
+                self._plot_spec_text(spec, "dx_expression", "dx", "x_expression", "P"),
+                self._plot_spec_text(spec, "dy_expression", "dy", "y_expression", "Q"),
+                x_range=x_range or "-4,4",
+                y_range=y_range or "-4,4",
+                initial_conditions=spec.get("initial_conditions"),
+                equilibria=spec.get("equilibria"),
+                title=title,
+                xlabel=xlabel or "x",
+                ylabel=ylabel or "y",
+            )
+        if kind == "ode3d":
+            return self.plotter.plot_ode3d(
+                self._plot_spec_text(spec, "dx_expression", "dx", "x_expression"),
+                self._plot_spec_text(spec, "dy_expression", "dy", "y_expression"),
+                self._plot_spec_text(spec, "dz_expression", "dz", "z_expression"),
+                initial_state=spec.get("initial_state"),
+                t_span=spec.get("t_span"),
+                steps=int(spec.get("steps", 4000) or 4000),
+                title=title,
+                xlabel=xlabel or "x",
+                ylabel=ylabel or "y",
+                zlabel=zlabel or "z",
+            )
+        if kind == "linear_transform":
+            return self.plotter.plot_linear_transform(
+                spec.get("matrix", [[1, 0], [0, 1]]),
+                vectors=spec.get("vectors"),
+                show_unit_circle=bool(spec.get("show_unit_circle", True)),
+                show_eigenvectors=bool(spec.get("show_eigenvectors", True)),
+                title=title,
+            )
+        if kind == "matrix_heatmap":
+            return self.plotter.plot_matrix_heatmap(
+                spec.get("matrix", [[1, 0], [0, 1]]),
+                row_labels=spec.get("row_labels"),
+                col_labels=spec.get("col_labels"),
+                cmap=self._plot_spec_text(spec, "cmap") or "YlGnBu",
+                annotate=bool(spec.get("annotate", True)),
+                title=title,
+            )
+        if kind == "distribution":
+            dists = spec.get("distributions")
+            if not dists and spec.get("family"):
+                dists = [spec]
+            return self.plotter.plot_distribution(
+                dists or [{"family": "normal", "params": {"mu": 0, "sigma": 1}}],
+                mode=self._plot_spec_text(spec, "mode") or "pdf",
+                x_range=x_range,
+                shade_ranges=spec.get("shade_ranges"),
+                title=title,
+            )
+        if kind == "data_plot":
+            return self.plotter.plot_data(
+                x=spec.get("x"),
+                y=spec.get("y"),
+                points=spec.get("points"),
+                values=spec.get("values"),
+                chart_type=self._plot_spec_text(spec, "chart_type") or "scatter",
+                fit_degree=int(spec.get("fit_degree", 0) or 0),
+                bins=int(spec.get("bins", 15) or 15),
+                title=title,
+                xlabel=xlabel or "x",
+                ylabel=ylabel or "y",
+            )
+        if kind == "complex_domain":
+            return self.plotter.plot_complex_domain(
+                expression,
+                re_range=self._plot_spec_text(spec, "re_range", "x_range") or "-3,3",
+                im_range=self._plot_spec_text(spec, "im_range", "y_range") or "-3,3",
+                resolution=int(spec.get("resolution", 360) or 360),
+                title=title,
+            )
+        if kind == "fractal":
+            return self.plotter.plot_fractal(
+                fractal_type=self._plot_spec_text(spec, "fractal_type") or "mandelbrot",
+                c_real=float(spec.get("c_real", -0.7)),
+                c_imag=float(spec.get("c_imag", 0.27015)),
+                x_range=x_range,
+                y_range=y_range,
+                max_iter=int(spec.get("max_iter", 120) or 120),
+                resolution=int(spec.get("resolution", 480) or 480),
+                cmap=self._plot_spec_text(spec, "cmap") or "magma",
+                title=title,
+            )
+        if kind == "canvas":
+            return self.plotter.plot_canvas(spec)
 
         raise ValueError(f"Unsupported plot_spec kind: {kind or '<empty>'}")
 
     def _infer_plot_kind(self, spec: dict[str, Any]) -> str:
+        if spec.get("layers") or spec.get("subplots"):
+            return "canvas"
+        if spec.get("distributions") or spec.get("family"):
+            return "distribution"
+        if spec.get("matrix"):
+            mat = spec["matrix"]
+            if isinstance(mat, list) and len(mat) == 2 and all(isinstance(r, list) and len(r) == 2 for r in mat) and not spec.get("row_labels"):
+                return "linear_transform"
+            return "matrix_heatmap"
+        if spec.get("dx_expression") and spec.get("dy_expression") and spec.get("dz_expression"):
+            return "ode3d"
+        if spec.get("dx_expression") and spec.get("dy_expression"):
+            return "phase_portrait"
+        if spec.get("fractal_type"):
+            return "fractal"
         if spec.get("vectors"):
             return "vector3d"
         if spec.get("expressions"):

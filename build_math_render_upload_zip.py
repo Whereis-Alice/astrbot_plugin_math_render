@@ -1,8 +1,8 @@
 """Build an AstrBot upload archive from the plugin source tree.
 
-The generated archive contains plugin files at its root (rather than adding a
-second repository directory), which is the layout expected by the AstrBot
-WebUI upload flow.
+The generated archive contains plugin files (including `pages/` and
+`.astrbot-plugin/i18n/`) at its root, which is the layout expected by the
+AstrBot WebUI upload flow.
 """
 
 from __future__ import annotations
@@ -26,9 +26,11 @@ EXCLUDED_NAMES = {
     "dist",
     "tests",
 }
+INCLUDED_DIRS = {"pages", ".astrbot-plugin"}
 REQUIRED_FILES = {
     "_conf_schema.json",
     "CHANGELOG.md",
+    "LICENSE",
     "README.md",
     "metadata.yaml",
     "requirements.txt",
@@ -40,14 +42,21 @@ REQUIRED_FILES = {
 def iter_files() -> list[Path]:
     files: set[Path] = set()
     for path in ROOT.iterdir():
-        if path.name in EXCLUDED_NAMES or path.name.startswith("."):
+        if path.name in EXCLUDED_NAMES:
+            continue
+        if path.is_dir() and path.name in INCLUDED_DIRS:
+            for child in path.rglob("*"):
+                if child.is_file() and "__pycache__" not in child.parts:
+                    files.add(child)
+            continue
+        if path.name.startswith("."):
             continue
         if path.is_file() and (path.suffix == ".py" or path.name in REQUIRED_FILES):
             files.add(path)
-    missing = REQUIRED_FILES - {path.name for path in files}
+    missing = REQUIRED_FILES - {path.name for path in files if path.parent == ROOT}
     if missing:
         raise FileNotFoundError(f"Missing required plugin files: {', '.join(sorted(missing))}")
-    return sorted(files, key=lambda path: path.name.lower())
+    return sorted(files, key=lambda path: path.relative_to(ROOT).as_posix().lower())
 
 
 def _safe_version() -> str:
@@ -61,7 +70,7 @@ def build(output: Path) -> Path:
     output.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(output, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
         for path in files:
-            archive.write(path, arcname=path.name)
+            archive.write(path, arcname=path.relative_to(ROOT).as_posix())
     return output
 
 

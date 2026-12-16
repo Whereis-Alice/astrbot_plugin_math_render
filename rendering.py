@@ -12,6 +12,7 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlparse
 
 from PIL import Image as PILImage, ImageChops
 from PIL import UnidentifiedImageError
@@ -1031,6 +1032,57 @@ class MathRenderService:
         self._last_cleanup_at = 0.0
         self._temp_dir = self._resolve_temp_dir()
         self._geometry_renderer: Any | None = None
+        self._playwright: Any | None = None
+        self._browser: Any | None = None
+        self._browser_launch_signature: tuple[Any, ...] | None = None
+        self._stats: dict[str, Any] = {
+            "total_renders": 0,
+            "cache_hits": 0,
+            "errors": 0,
+            "last_render_ms": 0.0,
+            "last_backend": "",
+            "last_error": "",
+        }
+
+    async def close(self) -> None:
+        """Gracefully close any persistent local Playwright browser instance."""
+
+        browser = self._browser
+        playwright = self._playwright
+        self._browser = None
+        self._playwright = None
+        self._browser_launch_signature = None
+        if browser is not None:
+            try:
+                await browser.close()
+            except Exception as exc:
+                self._debug("browser close ignored error: %s", exc)
+        if playwright is not None:
+            try:
+                await playwright.stop()
+            except Exception as exc:
+                self._debug("playwright stop ignored error: %s", exc)
+
+    def get_runtime_stats(self) -> dict[str, Any]:
+        browser = self._browser
+        browser_connected = False
+        if browser is not None:
+            is_connected = getattr(browser, "is_connected", None)
+            browser_connected = bool(is_connected()) if callable(is_connected) else True
+        executable = self._resolve_local_browser_executable()
+        temp_files = [p for p in self.temp_dir.glob("*") if p.is_file()]
+        total_bytes = sum(p.stat().st_size for p in temp_files if p.exists())
+        return {
+            "render_backend": self._text("render_backend", "auto"),
+            "local_browser_executable": str(executable) if executable else "",
+            "local_browser_connected": browser_connected,
+            "renderer_ready": self._renderer_ready,
+            "geometry_loaded": self._geometry_renderer is not None,
+            "temp_dir": str(self.temp_dir),
+            "temp_file_count": len(temp_files),
+            "temp_total_bytes": total_bytes,
+            **self._stats,
+        }
 
     @property
     def temp_dir(self) -> Path:
@@ -1136,6 +1188,7 @@ class MathRenderService:
         )
         target_path = self.temp_dir / f"formula_{render_key}.png"
         if self._cached_file(target_path):
+            self._stats["cache_hits"] += 1
             return target_path
 
         payload = self._theme_context(theme)
@@ -1186,6 +1239,7 @@ class MathRenderService:
         )
         target_path = self.temp_dir / f"solution_{render_key}.png"
         if self._cached_file(target_path):
+            self._stats["cache_hits"] += 1
             return target_path
 
         geometry_payload = await self._prepare_geometry_payload_async(content)
@@ -1474,11 +1528,16 @@ class MathRenderService:
         if backend not in {"auto", "local", "remote"}:
             backend = "auto"
         self._debug("render_to_png backend=%s target=%s", backend, target_path)
+        started = time.perf_counter()
 
         errors: list[str] = []
         if backend in {"auto", "local"}:
             try:
-                return await self._render_with_local_browser(template, payload, target_path)
+                result = await self._render_with_local_browser(template, payload, target_path)
+                self._stats["total_renders"] += 1
+                self._stats["last_render_ms"] = round((time.perf_counter() - started) * 1000.0, 1)
+                self._stats["last_backend"] = "local"
+                return result
             except Exception as exc:
                 errors.append(f"local browser backend failed: {exc}")
                 logger.warning("math_render local backend failed: %s", exc)
@@ -1486,27 +1545,77 @@ class MathRenderService:
 
         if backend in {"auto", "remote"}:
             try:
-                return await self._render_with_remote_html(template, payload, target_path)
+                result = await self._render_with_remote_html(template, payload, target_path)
+                self._stats["total_renders"] += 1
+                self._stats["last_render_ms"] = round((time.perf_counter() - started) * 1000.0, 1)
+                self._stats["last_backend"] = "remote"
+                return result
             except Exception as exc:
                 errors.append(f"remote html_render backend failed: {exc}")
                 logger.warning("math_render remote backend failed: %s", exc)
                 self._debug("remote render backend failed: %s", exc)
 
-        raise RuntimeError("; ".join(errors) if errors else "No render backend is available.")
+        self._stats["errors"] += 1
+        message = "; ".join(errors) if errors else "No render backend is available."
+        self._stats["last_error"] = message
+        raise RuntimeError(message)
 
-    async def _render_with_local_browser(self, template: str, payload: dict[str, Any], target_path: Path) -> Path:
+    def _render_html_template(self, template: str, payload: dict[str, Any]) -> str:
+        from jinja2 import Environment, select_autoescape
+
+        env = Environment(autoescape=select_autoescape(default=True, default_for_string=True))
+        return env.from_string(template).render(**payload)
+
+    def _allowed_browser_hosts(self) -> set[str]:
+        cdn_url = self._text("mathjax_cdn_url", DEFAULT_MATHJAX_CDN)
+        parsed = urlparse(cdn_url)
+        hosts: set[str] = set()
+        if parsed.hostname:
+            hosts.add(parsed.hostname.lower())
+        return hosts
+
+    async def _ensure_local_browser(self) -> Any:
         try:
-            from jinja2 import Template
             from playwright.async_api import async_playwright
         except ImportError as exc:  # pragma: no cover
             raise RuntimeError("local browser dependencies are unavailable") from exc
 
-        rendered_html = Template(template).render(**payload)
+        executable = self._resolve_local_browser_executable()
+        browser_args = self._resolve_local_browser_launch_args()
+        signature = (str(executable) if executable else "", tuple(browser_args))
+
+        if self._browser is not None and self._browser_launch_signature == signature:
+            is_connected = getattr(self._browser, "is_connected", None)
+            if not callable(is_connected) or is_connected():
+                return self._browser
+
+        await self.close()
+        launch_kwargs: dict[str, Any] = {"headless": True}
+        if executable:
+            launch_kwargs["executable_path"] = str(executable)
+        if browser_args:
+            launch_kwargs["args"] = browser_args
+
+        self._playwright = await async_playwright().start()
+        try:
+            self._browser = await self._playwright.chromium.launch(**launch_kwargs)
+            self._browser_launch_signature = signature
+            self._debug("persistent local browser started executable=%s", executable)
+            return self._browser
+        except Exception:
+            await self.close()
+            raise
+
+    async def _render_with_local_browser(self, template: str, payload: dict[str, Any], target_path: Path) -> Path:
+        try:
+            rendered_html = self._render_html_template(template, payload)
+        except ImportError as exc:  # pragma: no cover
+            raise RuntimeError("local browser dependencies are unavailable") from exc
+
         target_path.parent.mkdir(parents=True, exist_ok=True)
         if target_path.exists():
             target_path.unlink(missing_ok=True)
 
-        executable = self._resolve_local_browser_executable()
         viewport = {
             "width": self._int("viewport_width", 1280),
             "height": self._int("viewport_height", 2200),
@@ -1517,31 +1626,48 @@ class MathRenderService:
         device_scale_factor = max(base_scale * dpi_scale, 1.0)
         selector = "#capture-root[data-ready]"
         wait_until = self._preferred_render_wait_until()
+        allowed_hosts = self._allowed_browser_hosts()
 
-        launch_kwargs: dict[str, Any] = {"headless": True}
-        if executable:
-            launch_kwargs["executable_path"] = str(executable)
-        browser_args = self._resolve_local_browser_launch_args()
-        if browser_args:
-            launch_kwargs["args"] = browser_args
+        async def _route_guard(route: Any) -> None:
+            url = str(getattr(route.request, "url", "") or "")
+            if url.startswith(("data:", "about:", "blob:")):
+                await route.continue_()
+                return
+            parsed = urlparse(url)
+            if parsed.scheme in {"http", "https"} and (parsed.hostname or "").lower() in allowed_hosts:
+                await route.continue_()
+                return
+            self._debug("local browser blocked disallowed request url=%s", url)
+            await route.abort("blockedbyclient")
 
-        async with async_playwright() as playwright:
-            browser = await playwright.chromium.launch(**launch_kwargs)
-            try:
-                page = await browser.new_page(viewport=viewport, device_scale_factor=device_scale_factor)
-                page.set_default_timeout(timeout)
-                page.set_default_navigation_timeout(timeout)
-                await self._set_page_content_with_fallback(
-                    page,
-                    rendered_html,
-                    timeout=timeout,
-                    preferred_wait_until=wait_until,
-                )
-                locator = page.locator(selector)
-                await locator.wait_for(timeout=timeout)
-                await locator.screenshot(path=str(target_path), type="png")
-            finally:
-                await browser.close()
+        browser = await self._ensure_local_browser()
+        context = None
+        try:
+            context = await browser.new_context(viewport=viewport, device_scale_factor=device_scale_factor)
+            await context.route("**/*", _route_guard)
+            page = await context.new_page()
+            page.set_default_timeout(timeout)
+            page.set_default_navigation_timeout(timeout)
+            await self._set_page_content_with_fallback(
+                page,
+                rendered_html,
+                timeout=timeout,
+                preferred_wait_until=wait_until,
+            )
+            locator = page.locator(selector)
+            await locator.wait_for(timeout=timeout)
+            await locator.screenshot(path=str(target_path), type="png")
+        except Exception:
+            is_connected = getattr(browser, "is_connected", None)
+            if callable(is_connected) and not is_connected():
+                await self.close()
+            raise
+        finally:
+            if context is not None:
+                try:
+                    await context.close()
+                except Exception:
+                    pass
         return target_path
 
     async def _render_with_remote_html(self, template: str, payload: dict[str, Any], target_path: Path) -> Path:
@@ -1865,11 +1991,14 @@ class MathRenderService:
         if not clean:
             return ""
         protected, math_tokens = self._protect_math_blocks(clean)
+        # Neutralize raw HTML tags before Markdown conversion while preserving
+        # Markdown blockquotes (`> ...`) and formatting syntax.
+        sanitized_markdown = protected.replace("<", "&lt;")
         rendered = ""
         if markdown_lib is not None:
             try:
                 rendered = markdown_lib.markdown(
-                    protected,
+                    sanitized_markdown,
                     extensions=["extra", "tables", "fenced_code", "sane_lists", "nl2br"],
                     output_format="html5",
                 )
@@ -1878,7 +2007,7 @@ class MathRenderService:
                 rendered = ""
         if not rendered:
             rendered = self._basic_markdown_to_html(protected)
-        return self._restore_math_blocks(rendered.strip(), math_tokens)
+        return self._restore_math_blocks(rendered.strip(), math_tokens, escape_html=True)
 
     def _basic_markdown_to_html(self, text: str) -> str:
         blocks = re.split(r"\n\s*\n", (text or "").strip())
@@ -1944,10 +2073,11 @@ class MathRenderService:
 
         return pattern.sub(replace, text), math_tokens
 
-    def _restore_math_blocks(self, text: str, math_tokens: list[str]) -> str:
+    def _restore_math_blocks(self, text: str, math_tokens: list[str], *, escape_html: bool = False) -> str:
         restored = text
         for index, token in enumerate(math_tokens):
-            restored = restored.replace(f"@@MATHRENDERTOKEN{index}@@", token)
+            value = html.escape(token, quote=False) if escape_html else token
+            restored = restored.replace(f"@@MATHRENDERTOKEN{index}@@", value)
         return restored
 
     def _normalize_rich_text(self, text: str) -> str:

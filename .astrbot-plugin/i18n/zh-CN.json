@@ -1,0 +1,11 @@
+{
+  "metadata": {
+    "display_name": "Math Render"
+  },
+  "pages": {
+    "studio": {
+      "title": "Math Render Studio",
+      "desc": "数学公式图卡、解题图卡、大学数学与自由多图层画布的实时渲染工坊与监控面板。"
+    }
+  }
+}

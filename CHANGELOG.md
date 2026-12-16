@@ -1,5 +1,28 @@
 # Changelog
 
+## [v1.0.0] - 2026-12-16
+
+### Added
+
+- **大学数学可视化与自由多图层画布 (`advanced_plotting.py`)**：新增 13 种高级数学绘图模式，全面覆盖微积分（`integral` / `taylor` / `fourier`）、常微分方程与动力系统（`slope_field` / `phase_portrait` / `ode3d`）、线性代数（`linear_transform` / `matrix_heatmap`）、概率统计（`distribution` / `data_plot`）、复变函数（`complex_domain`）、分形（`fractal`）以及支持自由图层与多子图的 `canvas`（含线性规划不等式可行域 `region`）。
+- 新增 `/mathcanvas`（别名 `/freeplot`、`/自由绘图`、`/高等数学绘图`）指令，支持直接通过 JSON 规格调用所有大学数学与自由画布绘图能力。
+- **插件 WebUI：`Math Render Studio` (`pages/studio/` + `web_api.py` + `.astrbot-plugin/i18n/`)**：基于 AstrBot Plugin Pages + Bridge SDK，提供实时引擎监控、13 套大学数学与图卡一键预设、公式/解题卡/绘图实时工坊预览下载、渲染历史画廊与一键缓存清理。
+- 新增 `LICENSE`（MIT）和 `tests/conftest.py`（支持仓库根目录直接 `pytest` 运行全部测试），补充 `tests/test_v1_refactor.py` 覆盖安全加固、全部 13 种大学数学绘图与 WebUI API。
+- 重新设计现代霓虹玻璃质感 512×512 插件图标 `logo.png` 与 `logo.svg`。
+
+### Changed
+
+- **模块重构与工具收敛**：拆出独立的 `prompts.py`、`advanced_plotting.py`、`web_api.py`；将 12 个分散的绘图 LLM 工具收敛为单一全能工具 `plot_math_graph`（总工具数从 14 个精简至 3 个），大幅节省常规对话的 Tool Schema Token；非数学图片消息仅注入一句话轻提示。
+- **性能与稳定性提升**：本地 Playwright 浏览器改为长驻实例复用（每次渲染隔离 `BrowserContext`，`terminate()` 优雅关闭）；发送前 PIL 图片压缩移至后台线程（`asyncio.to_thread`）。
+- **打包升级**：`build_math_render_upload_zip.py` 支持自动打包 `pages/`、`.astrbot-plugin/` 与 `LICENSE`。
+
+### Security & Fixed
+
+- 加固 `conversion.py` 的 SymPy `parse_expr`，显式禁用 `__builtins__` 并增加字符白名单、黑名单与长度校验，消除表达式注入风险。
+- 修复 `rendering.py` 的 Jinja2 模板转义（启用 `autoescape=True`）、Markdown 原始 HTML 标签清洗，并在 Playwright 渲染时增加请求白名单拦截，阻断 XSS 与 SSRF 风险。
+- 为 `/mathimgcleanup` 与 `/plotclearcache` 增加管理员权限校验（`PermissionType.ADMIN`）。
+- 修复 `/mathsolveimg` 出图失败时丢失文字答案的问题，现在会在渲染异常时自动降级返回已生成的文字解答。
+
 ## [v0.5.0] - 2026-09-01
 
 ### Added

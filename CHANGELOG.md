@@ -1,5 +1,11 @@
 # Changelog
 
+## [v1.1.4] - 2026-12-16
+
+### Improved
+
+- 在 `AUTO_RENDER_PROMPT` 与 `PLOT_TOOL_AWARENESS_PROMPT` 中明确约束模型禁止绕过本插件改用 Python/代码沙箱手写 Matplotlib 画图（避免沙箱缺少中文字体出乱码且缺少标准电路/逻辑门符号），统一优先使用 `render_math_solution_card` 与 `plot_math_graph`。
+
 ## [v1.1.3] - 2026-12-16
 
 ### Fixed & Improved

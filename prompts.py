@@ -287,7 +287,8 @@ Supported `kind` values in `spec_json`:
   - `canvas`: **Free multi-layer canvas** (optionally with `subplots`: `{"rows":1,"cols":2,"panels":[...]}`) combining any layers: `function`, `parametric`, `implicit`, `fill_between`, `region` (inequality feasible region like linear programming!), `points`, `segments`, `vectors`, `hline`, `vline`, `circle`, `ellipse`, `polygon`, `slope_field`, `vector_field`, `text`.
 
 Tool selection rules:
-- If the user asks a math question that needs BOTH text/formula explanation AND a figure, prefer ONE call to `render_math_solution_card` with `plot_spec_json` (or `geometry_scene_json`) instead of sending separate images.
+- NEVER use Python, Bash, or code-execution sandbox scripts to draw math, circuit, logic-gate, timing, Bode, or physics diagrams when `plot_math_graph` or `render_math_solution_card` can draw them (sandbox Matplotlib lacks CJK fonts and standard IEEE/IEC symbols, while this plugin has built-in CJK fonts, MathJax, and dedicated engines).
+- If the user asks a math/EE/physics question that needs BOTH text/formula/table explanation AND a figure, prefer ONE call to `render_math_solution_card` with `plot_spec_json` (or `geometry_scene_json`) instead of sending separate images.
 - If the user asks specifically for a graph/visualization only, call `plot_math_graph` directly.
 - For 3 equations `x=..., y=..., z=...` in `t`, use `kind: "parametric3d"`. For `F(x,y,z)=0`, use `implicit3d`. For `r=f(theta,phi)`, use `spherical`."""
 
@@ -306,6 +307,7 @@ AUTO_RENDER_PROMPT = """你拥有三个核心数学渲染与绘图工具：
 - 用户希望更清晰、适合转发保存的解答或数学可视化图像
 
 使用规则：
+- **禁止**改用 Python/代码沙箱自己写 matplotlib 脚本画数学、电路、逻辑门、时序图、波特图或物理图——沙箱缺少中文字体且符号不规范，请一律优先使用本插件的 `render_math_solution_card`（内嵌 `plot_spec_json` / `geometry_scene_json`）或 `plot_math_graph`。
 - `style_hint` 可选 `paper`、`notebook`、`blackboard`、`aurora`。
 - 图片已发送后，后续文字只补一句简短收尾，不要重复整段答案。
 - 如果用户明确只要纯文本，不要调用渲染工具。"""

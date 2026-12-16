@@ -814,11 +814,13 @@ class SciencePlotEngine:
                 ax.add_patch(PathPatch(MplPath(verts, codes), facecolor="#f0fdf4", edgecolor="#15803d", linewidth=2.1, zorder=4))
             elif base_type == "AND":
                 mid_x = gx + 0.05
+                # For cubic Bezier with equal horizontal control points, apex at t=0.5 is mid_x + 0.75*(ctrl_x - mid_x).
+                ctrl_x = mid_x + (right_x - mid_x) / 0.75
                 verts = [
                     (left_x, bot_y),
                     (mid_x, bot_y),
-                    (right_x, bot_y),
-                    (right_x, top_y),
+                    (ctrl_x, bot_y),
+                    (ctrl_x, top_y),
                     (mid_x, top_y),
                     (left_x, top_y),
                     (left_x, bot_y),
@@ -857,16 +859,19 @@ class SciencePlotEngine:
                 py = gy if n_in == 1 else (gy + 0.28 - i * (0.56 / (n_in - 1)))
                 ax.plot([in_anchor_x, left_x + (0.14 if base_type in {"OR", "XOR"} else 0.0)], [py, py], color="#1e293b", linewidth=1.9, zorder=3)
                 pins[f"{gid}.in{i + 1}"] = (in_anchor_x, py)
-            # Output pin
+            # Output pin (start slightly inside gate outline to avoid any sub-pixel gap)
             out_anchor_x = out_x + 0.32
-            ax.plot([out_x, out_anchor_x], [gy, gy], color="#1e293b", linewidth=1.9, zorder=3)
+            ax.plot([out_x - 0.03, out_anchor_x], [gy, gy], color="#1e293b", linewidth=1.9, zorder=3)
             pins[f"{gid}.out"] = (out_anchor_x, gy)
             pins[gid] = (out_anchor_x, gy)
             track(in_anchor_x - 0.2, bot_y - 0.3)
             track(out_anchor_x + 0.2, top_y + 0.3)
 
-        # Orthogonal wires (explicit `wires` + inline gate `inputs`/`outputs` connections)
+        # Orthogonal wires with staggered vertical trunks per source & fan-out junction dots
         all_wires = list(spec.get("wires") or []) + auto_wires
+        parsed_wires: list[tuple[str, tuple[float, float], tuple[float, float], str]] = []
+        src_counts: dict[str, int] = {}
+        src_order: dict[str, int] = {}
         for w in all_wires:
             if isinstance(w, (list, tuple)) and len(w) == 2:
                 src, dst = w[0], w[1]
@@ -877,8 +882,26 @@ class SciencePlotEngine:
             else:
                 continue
             p1, p2 = _pt(src, pins), _pt(dst, pins)
-            mx = 0.5 * (p1[0] + p2[0])
+            src_key = str(src)
+            src_counts[src_key] = src_counts.get(src_key, 0) + 1
+            if src_key not in src_order:
+                src_order[src_key] = len(src_order)
+            parsed_wires.append((src_key, p1, p2, wcolor))
+
+        total_sources = max(len(src_order), 1)
+        junction_drawn: set[str] = set()
+        for src_key, p1, p2, wcolor in parsed_wires:
+            if abs(p1[1] - p2[1]) < 1e-4:
+                ax.plot([p1[0], p2[0]], [p1[1], p2[1]], color=wcolor, linewidth=1.9, zorder=2)
+                continue
+            idx = src_order[src_key]
+            # Spread vertical trunks across [32%, 68%] of horizontal span so parallel signals never overlap
+            frac = 0.5 if total_sources == 1 else (0.34 + 0.32 * (idx / (total_sources - 1)))
+            mx = p1[0] + (p2[0] - p1[0]) * frac
             ax.plot([p1[0], mx, mx, p2[0]], [p1[1], p1[1], p2[1], p2[1]], color=wcolor, linewidth=1.9, zorder=2)
+            if src_counts.get(src_key, 0) > 1 and src_key not in junction_drawn:
+                ax.scatter([mx], [p1[1]], s=28, color=wcolor, zorder=5)
+                junction_drawn.add(src_key)
 
         if xs_all and ys_all:
             pad = 0.9

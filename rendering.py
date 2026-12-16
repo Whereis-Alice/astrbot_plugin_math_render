@@ -1360,12 +1360,38 @@ class MathRenderService:
         position = self._coerce_geometry_position(position, content, layout_mode)
 
         caption = (content.plot_caption or "").strip()
+        configured_label = self._text("plot_section_label", "函数图像")
+        dynamic_label = configured_label
+        if configured_label == "函数图像" and isinstance(content.plot_spec, dict):
+            spec_kind = str(content.plot_spec.get("kind", content.plot_spec.get("type", ""))).strip().lower().replace("-", "_")
+            kind_labels = {
+                "circuit": "电路原理图",
+                "schematic": "电路原理图",
+                "bode_plot": "波特图",
+                "bode": "波特图",
+                "logic_circuit": "逻辑电路图",
+                "logic": "逻辑电路图",
+                "timing_diagram": "时序波形图",
+                "timing": "时序波形图",
+                "physics": "物理示意图",
+                "mechanics": "力学受力图",
+                "optics": "光学光路图",
+                "electromagnetism": "电磁场示意图",
+                "linear_transform": "线性变换图示",
+                "matrix_heatmap": "矩阵热力图",
+                "distribution": "概率分布图",
+                "data_plot": "数据拟合图",
+                "complex_domain": "复变域着色图",
+                "fractal": "分形图像",
+                "canvas": "数学可视化图示",
+            }
+            dynamic_label = kind_labels.get(spec_kind, configured_label)
         return {
             "geometry_image_data_uri": self._image_to_data_uri(image_path),
             "geometry_caption_html": self._rich_text_to_html(caption, prefer_markdown=True)
             if self._bool("plot_caption_enabled", True)
             else "",
-            "geometry_label": self._text("plot_section_label", "函数图像"),
+            "geometry_label": dynamic_label,
             "geometry_position": position,
         }
 

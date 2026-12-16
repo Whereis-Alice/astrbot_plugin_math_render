@@ -120,7 +120,7 @@ PLOT_BLOCKED_TOKENS = (
     "setattr",
 )
 
-PLOT_CACHE_VERSION = "v3"
+PLOT_CACHE_VERSION = "v4"
 PLOT_DEFAULT_MAX_EXPRESSION_LENGTH = 1000
 PLOT_DEFAULT_MAX_RANGE_SPAN = 1000.0
 PLOT_DEFAULT_CACHE_MAX_FILES = 40
@@ -1536,21 +1536,50 @@ class MathPlotService:
         available = {font.name for font in font_manager.fontManager.ttflist}
         chosen_chain = [name for name in candidates if name in available]
         if not chosen_chain:
-            # Try registering common system CJK font files if Matplotlib's cache missed them.
-            for font_path in (
+            discovered_paths: list[str] = [
                 "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
                 "/usr/share/fonts/noto-cjk/NotoSansCJK-Regular.ttc",
+                "/usr/share/fonts/truetype/yahei/yahei.ttf",
                 "/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc",
                 "/usr/share/fonts/truetype/wqy/wqy-microhei.ttc",
                 "/usr/share/fonts/truetype/droid/DroidSansFallbackFull.ttf",
-            ):
+            ]
+            # Dynamically discover any system Chinese fonts via fontconfig (`fc-list`)
+            # so custom-installed fonts (e.g. yahei.ttf) work even with a stale Matplotlib cache.
+            try:
+                import shutil
+                import subprocess
+
+                fc_list = shutil.which("fc-list")
+                if fc_list:
+                    out = subprocess.check_output(
+                        [fc_list, ":lang=zh", "-f", "%{file}\n"],
+                        timeout=3,
+                        stderr=subprocess.DEVNULL,
+                    ).decode("utf-8", errors="ignore")
+                    for line in out.splitlines():
+                        fp = line.strip()
+                        if fp and fp not in discovered_paths:
+                            discovered_paths.append(fp)
+            except Exception:
+                pass
+
+            added_names: list[str] = []
+            for font_path in discovered_paths:
                 if Path(font_path).is_file():
                     try:
                         font_manager.fontManager.addfont(font_path)
+                        prop = font_manager.FontProperties(fname=font_path)
+                        fname = prop.get_name()
+                        if fname and fname not in added_names and "droid sans fallback" not in fname.lower():
+                            added_names.append(fname)
                     except Exception:
                         pass
             available = {font.name for font in font_manager.fontManager.ttflist}
             chosen_chain = [name for name in candidates if name in available]
+            for name in added_names:
+                if name not in chosen_chain:
+                    chosen_chain.append(name)
 
         # Keep DejaVu Sans before Droid Sans Fallback so ASCII digits/symbols
         # render cleanly while CJK glyphs still fall back to Droid Sans Fallback.

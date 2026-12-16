@@ -225,7 +225,37 @@ PLAYGROUND_PRESETS: list[dict[str, Any]] = [
 
 def _encode_png_data_uri(path: Path) -> tuple[str, int]:
     data = path.read_bytes()
-    return "data:image/png;base64," + base64.b64encode(data).decode("ascii"), len(data)
+    mime = "image/jpeg" if path.suffix.lower() in {".jpg", ".jpeg"} else "image/png"
+    return f"data:{mime};base64," + base64.b64encode(data).decode("ascii"), len(data)
+
+
+def _encode_thumbnail_data_uri(path: Path, max_size: tuple[int, int] = (320, 220)) -> str:
+    try:
+        import io
+        from PIL import Image as PILImage
+
+        with PILImage.open(path) as img:
+            rgb = img.convert("RGB")
+            rgb.thumbnail(max_size)
+            buf = io.BytesIO()
+            rgb.save(buf, format="JPEG", quality=75, optimize=True)
+            return "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode("ascii")
+    except Exception:
+        data_uri, _ = _encode_png_data_uri(path)
+        return data_uri
+
+
+def _resolve_safe_temp_image(temp_dir: Path, name: str) -> Path | None:
+    clean = (name or "").strip()
+    if not clean or "/" in clean or "\\" in clean or ".." in clean:
+        return None
+    if not clean.lower().endswith((".png", ".jpg", ".jpeg")):
+        return None
+    temp_root = temp_dir.resolve()
+    candidate = (temp_root / clean).resolve()
+    if candidate.parent != temp_root or not candidate.is_file():
+        return None
+    return candidate
 
 
 def _classify_file(name: str) -> str:
@@ -263,7 +293,7 @@ def register_math_render_web_api(context: Any, plugin: Any) -> bool:
             {
                 "ok": True,
                 "plugin": PLUGIN_NAME,
-                "version": "v1.0.0",
+                "version": "v1.0.1",
                 "themes": list(THEMES.keys()),
                 "default_style": plugin._text("default_style", DEFAULT_STYLE),
                 "plotter_loaded": bool(getattr(plugin.plotter, "loaded", False)),
@@ -384,35 +414,58 @@ def register_math_render_web_api(context: Any, plugin: Any) -> bool:
             return jsonify({"ok": False, "error": str(exc)}), 400
 
     async def api_gallery() -> Any:
-        temp_dir = plugin.renderer.temp_dir
-        files = [
-            p
-            for p in temp_dir.glob("*.png")
-            if p.is_file() and not p.name.endswith("_send.png")
-        ]
-        files.sort(key=lambda p: p.stat().st_mtime, reverse=True)
-        items = []
-        for path in files[:24]:
-            stat = path.stat()
-            items.append(
-                {
-                    "filename": path.name,
-                    "kind": _classify_file(path.name),
-                    "size_bytes": stat.st_size,
-                    "mtime": int(stat.st_mtime),
-                }
-            )
+        def _collect() -> list[dict[str, Any]]:
+            temp_dir = plugin.renderer.temp_dir
+            files = [
+                p
+                for p in temp_dir.glob("*.png")
+                if p.is_file() and not p.name.endswith("_send.png")
+            ]
+            files.sort(key=lambda p: p.stat().st_mtime, reverse=True)
+            result = []
+            for path in files[:24]:
+                stat = path.stat()
+                result.append(
+                    {
+                        "filename": path.name,
+                        "kind": _classify_file(path.name),
+                        "size_bytes": stat.st_size,
+                        "mtime": int(stat.st_mtime),
+                        "thumb_data_uri": _encode_thumbnail_data_uri(path),
+                    }
+                )
+            return result
+
+        items = await asyncio.to_thread(_collect)
         return jsonify({"ok": True, "items": items})
+
+    async def api_image_preview() -> Any:
+        name = str(request.args.get("name", "")).strip()
+        candidate = _resolve_safe_temp_image(plugin.renderer.temp_dir, name)
+        if candidate is None:
+            return jsonify({"ok": False, "error": "file not found"}), 404
+        data_uri, size_bytes = await asyncio.to_thread(_encode_png_data_uri, candidate)
+        stat = candidate.stat()
+        return jsonify(
+            {
+                "ok": True,
+                "filename": candidate.name,
+                "kind": _classify_file(candidate.name),
+                "size_bytes": size_bytes,
+                "mtime": int(stat.st_mtime),
+                "image_data_uri": data_uri,
+            }
+        )
 
     async def api_image() -> Any:
         name = str(request.args.get("name", "")).strip()
-        if not name or "/" in name or "\\" in name or ".." in name or not name.lower().endswith((".png", ".jpg", ".jpeg")):
-            return jsonify({"ok": False, "error": "invalid filename"}), 400
-        temp_root = plugin.renderer.temp_dir.resolve()
-        candidate = (temp_root / name).resolve()
-        if candidate.parent != temp_root or not candidate.is_file():
+        candidate = _resolve_safe_temp_image(plugin.renderer.temp_dir, name)
+        if candidate is None:
             return jsonify({"ok": False, "error": "file not found"}), 404
-        return await send_file(candidate, mimetype="image/png" if name.lower().endswith(".png") else "image/jpeg")
+        return await send_file(
+            candidate,
+            mimetype="image/png" if candidate.suffix.lower() == ".png" else "image/jpeg",
+        )
 
     async def api_cache_clear() -> Any:
         body = await request.get_json(silent=True) or {}
@@ -429,7 +482,8 @@ def register_math_render_web_api(context: Any, plugin: Any) -> bool:
         (f"{prefix}/render/formula", api_render_formula, ["POST"], "Render formula card preview"),
         (f"{prefix}/render/solution", api_render_solution, ["POST"], "Render solution card preview"),
         (f"{prefix}/render/plot", api_render_plot, ["POST"], "Render math/university/canvas plot preview"),
-        (f"{prefix}/gallery", api_gallery, ["GET"], "List recently rendered images"),
+        (f"{prefix}/gallery", api_gallery, ["GET"], "List recently rendered images with thumbnails"),
+        (f"{prefix}/image_preview", api_image_preview, ["GET"], "Return full image data URI for in-page preview"),
         (f"{prefix}/image", api_image, ["GET"], "Serve rendered image from plugin temp dir"),
         (f"{prefix}/cache/clear", api_cache_clear, ["POST"], "Clear plot or all render caches"),
     ]

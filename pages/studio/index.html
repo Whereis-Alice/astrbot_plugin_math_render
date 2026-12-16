@@ -175,6 +175,22 @@
       </section>
     </div>
 
+    <div id="lightbox" class="lightbox hidden">
+      <div class="lightbox-backdrop" id="lightbox-backdrop"></div>
+      <div class="lightbox-dialog">
+        <div class="lightbox-header">
+          <span id="lightbox-title" class="lightbox-title">图片预览</span>
+          <div class="lightbox-actions">
+            <a id="lightbox-download" class="btn btn-ghost" download="math_render.png">下载原图</a>
+            <button id="lightbox-close" class="btn btn-danger-soft">关闭</button>
+          </div>
+        </div>
+        <div class="lightbox-body">
+          <img id="lightbox-image" class="lightbox-image" alt="Full preview" />
+        </div>
+      </div>
+    </div>
+
     <div id="toast" class="toast hidden"></div>
     <script type="module" src="./app.js"></script>
   </body>

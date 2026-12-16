@@ -182,6 +182,38 @@ async function renderSolution() {
   }
 }
 
+function openLightbox(dataUri, filename) {
+  if (!dataUri) return;
+  $("lightbox-image").src = dataUri;
+  $("lightbox-title").textContent = filename || "图片预览";
+  const dl = $("lightbox-download");
+  dl.href = dataUri;
+  dl.download = filename || "math_render.png";
+  $("lightbox").classList.remove("hidden");
+}
+
+function closeLightbox() {
+  $("lightbox").classList.add("hidden");
+}
+
+async function openGalleryItem(filename, openModal = true) {
+  try {
+    const res = await bridge.apiGet("image_preview", { name: filename });
+    if (!res.ok) throw new Error(res.error || "加载图片失败");
+    setPreview({
+      image_data_uri: res.image_data_uri,
+      filename: res.filename,
+      size_bytes: res.size_bytes,
+      description: `${res.kind} · ${res.filename}`,
+    });
+    if (openModal) {
+      openLightbox(res.image_data_uri, res.filename);
+    }
+  } catch (err) {
+    showToast(`查看失败: ${err.message || err}`);
+  }
+}
+
 async function loadGallery() {
   try {
     const res = await bridge.apiGet("gallery");
@@ -197,11 +229,20 @@ async function loadGallery() {
       card.className = "gallery-item";
       const dt = new Date(item.mtime * 1000).toLocaleString();
       card.innerHTML = `
+        <div class="gallery-thumb-wrap" title="点击查看大图">
+          <img class="gallery-thumb" src="${item.thumb_data_uri || ""}" alt="${item.filename}" loading="lazy" />
+        </div>
         <span class="gallery-tag">${item.kind}</span>
         <strong class="gallery-name">${item.filename}</strong>
         <span class="gallery-meta">${formatBytes(item.size_bytes)} · ${dt}</span>
+        <div class="gallery-actions">
+          <button class="btn btn-primary btn-view">查看</button>
+          <button class="btn btn-ghost btn-dl">下载</button>
+        </div>
       `;
-      card.addEventListener("click", async () => {
+      card.querySelector(".gallery-thumb-wrap").addEventListener("click", () => openGalleryItem(item.filename, true));
+      card.querySelector(".btn-view").addEventListener("click", () => openGalleryItem(item.filename, true));
+      card.querySelector(".btn-dl").addEventListener("click", async () => {
         try {
           await bridge.download("image", { name: item.filename }, item.filename);
           showToast(`已触发下载: ${item.filename}`);
@@ -249,6 +290,15 @@ async function init() {
   $("btn-reload-gallery").addEventListener("click", loadGallery);
   $("btn-clear-plot").addEventListener("click", () => clearCache("plot"));
   $("btn-clear-all").addEventListener("click", () => clearCache("all"));
+  $("preview-image").addEventListener("click", () => {
+    const src = $("preview-image").src;
+    if (src) openLightbox(src, $("btn-download").download || "math_render.png");
+  });
+  $("lightbox-close").addEventListener("click", closeLightbox);
+  $("lightbox-backdrop").addEventListener("click", closeLightbox);
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") closeLightbox();
+  });
 
   await Promise.all([loadStatus(), loadPresets(), loadGallery()]);
 }

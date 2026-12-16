@@ -26,7 +26,7 @@ EXCLUDED_NAMES = {
     "dist",
     "tests",
 }
-INCLUDED_DIRS = {"pages", ".astrbot-plugin"}
+INCLUDED_DIRS = {"pages", ".astrbot-plugin", "skills"}
 REQUIRED_FILES = {
     "_conf_schema.json",
     "CHANGELOG.md",

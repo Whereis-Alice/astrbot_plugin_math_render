@@ -1,5 +1,12 @@
 # Changelog
 
+## [v1.2.0] - 2026-12-16
+
+### Added
+
+- **随插件内置 AstrBot 运行时 Skill（`skills/math-render-diagramming/SKILL.md`）**：安装插件后由 AstrBot Skill Manager 自动发现并注册，按需为 Agent 提供全套 30 种绘图模式（高数/线代/概率/复变/分形/模电电路/波特图/数电逻辑门/时序图/大学物理/自由画布）与平面几何/图卡的标准 JSON 范例和选型规则，显著提升首次出图命中率同时不增加平时对话 Token 负担。
+- 更新 `build_math_render_upload_zip.py` 自动打包 `skills/` 目录。
+
 ## [v1.1.5] - 2026-12-16
 
 ### Fixed & Improved

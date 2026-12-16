@@ -72,6 +72,36 @@ DEFAULT_MATH_KEYWORDS = (
     "证明",
     "几何",
     "代数",
+    "物理",
+    "力学",
+    "受力",
+    "斜面",
+    "透镜",
+    "光路",
+    "电场",
+    "磁场",
+    "电路",
+    "模电",
+    "数电",
+    "电阻",
+    "电容",
+    "电感",
+    "运放",
+    "三极管",
+    "波特图",
+    "传递函数",
+    "逻辑门",
+    "触发器",
+    "时序图",
+    "真值表",
+    "circuit",
+    "bode",
+    "logic",
+    "timing",
+    "physics",
+    "optics",
+    "mechanics",
+    "opamp",
     "solve",
     "equation",
     "derivative",
@@ -187,6 +217,27 @@ DEFAULT_PLOT_KEYWORDS = (
     "洛伦兹",
     "拟合",
     "回归",
+    "电路图",
+    "原理图",
+    "波特图",
+    "逻辑电路",
+    "逻辑门",
+    "时序图",
+    "波形图",
+    "受力分析",
+    "受力图",
+    "光路图",
+    "电场线",
+    "电力线",
+    "磁场",
+    "circuit",
+    "schematic",
+    "bode",
+    "logic gate",
+    "timing diagram",
+    "physics",
+    "ray diagram",
+    "force diagram",
     "plot",
     "graph",
     "curve",
@@ -227,6 +278,12 @@ Supported `kind` values in `spec_json`:
   - `data_plot` / `regression`: scatter/line/bar/histogram + polynomial least-squares fit (`points` or `x`/`y`, `fit_degree`, `chart_type`)
   - `complex_domain`: complex function `w=f(z)` domain coloring (`expression` in `z`, `re_range`, `im_range`)
   - `fractal`: Mandelbrot / Julia set (`fractal_type`: `mandelbrot|julia`, `c_real`, `c_imag`, `x_range`, `y_range`)
+  - Analog/Digital Electronics & Physics:
+    - `circuit`: schematic (`nodes`: `{"A":[0,2],...}`, `elements`: `[{"type":"resistor|capacitor|inductor|voltage_source|ac_source|current_source|diode|led|switch|opamp|npn|pnp|nmos|pmos|gnd|vcc|ammeter|voltmeter|current_arrow|node","from":"A","to":"B","label":"R1","value":"10kΩ"}]`, `wires`)
+    - `bode_plot`: log-frequency Bode magnitude (dB) + phase (deg) with auto -3dB cutoff (`num`/`den` or `expression` in `s`/`w`, `freq_range`, `freq_unit`: `hz|rad`)
+    - `logic_circuit`: digital gates (`inputs`, `outputs`, `gates`: `[{"id":"G1","type":"AND|OR|NOT|NAND|NOR|XOR|XNOR|DFF|JKFF|SRFF|MUX","pos":[3,2]}]`, `wires`: `[["A","G1.in1"], ...]`)
+    - `timing_diagram`: WaveDrom-style digital timing (`signals`: `[{"name":"CLK","wave":"P.P.P.P."},{"name":"D","wave":"01..0.1."},{"name":"DATA","wave":"=.=.","data":["0x1A","0xFF"]}]`)
+    - `physics`: mechanics (`scene_type:"mechanics"`, `incline_angle`, `pulley`, `forces`, `decompose_gravity`), optics (`scene_type:"optics"`, `lens_type:"convex|concave"`, `focal_length`, `object_distance`), electromagnetism (`scene_type:"electromagnetism"`, `charges`, `magnetic_field`, `trajectories`)
   - `canvas`: **Free multi-layer canvas** (optionally with `subplots`: `{"rows":1,"cols":2,"panels":[...]}`) combining any layers: `function`, `parametric`, `implicit`, `fill_between`, `region` (inequality feasible region like linear programming!), `points`, `segments`, `vectors`, `hline`, `vline`, `circle`, `ellipse`, `polygon`, `slope_field`, `vector_field`, `text`.
 
 Tool selection rules:
@@ -236,7 +293,7 @@ Tool selection rules:
 
 PLOT_IN_SOLUTION_CARD_PROMPT = """`render_math_solution_card` can embed ANY generated plot (`plot_spec_json`) directly inside the solution card.
 Prefer ONE call to `render_math_solution_card` with `plot_spec_json` whenever a graph materially helps explain a math/calculus/ODE/linear-algebra/probability/complex-analysis problem.
-`plot_spec_json` supports all `plot_math_graph` kinds, including classic 2D/3D (`function`, `multiple`, `implicit`, `polar`, `parametric`, `surface`, `multiple_surfaces`, `spherical`, `implicit3d`, `parametric3d`, `vector_field_2d`, `vector3d`), university math (`integral`, `taylor`, `fourier`, `slope_field`, `phase_portrait`, `ode3d`, `linear_transform`, `matrix_heatmap`, `distribution`, `data_plot`, `complex_domain`, `fractal`), and free multi-layer `canvas` (with `layers` or `subplots`).
+`plot_spec_json` supports all `plot_math_graph` kinds, including classic 2D/3D (`function`, `multiple`, `implicit`, `polar`, `parametric`, `surface`, `multiple_surfaces`, `spherical`, `implicit3d`, `parametric3d`, `vector_field_2d`, `vector3d`), university math (`integral`, `taylor`, `fourier`, `slope_field`, `phase_portrait`, `ode3d`, `linear_transform`, `matrix_heatmap`, `distribution`, `data_plot`, `complex_domain`, `fractal`), EE & physics (`circuit`, `bode_plot`, `logic_circuit`, `timing_diagram`, `physics`), and free multi-layer `canvas` (with `layers` or `subplots`).
 Pass `plot_caption` when helpful; use `plot_position` only when needed (`after_key_formula`, `before_answer`, `after_answer`)."""
 
 AUTO_RENDER_PROMPT = """你拥有三个核心数学渲染与绘图工具：

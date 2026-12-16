@@ -642,6 +642,8 @@ class MathRenderPlugin(Star):
                 - Linear Algebra: `linear_transform` (2x2 matrix grid + unit circle + eigenvectors), `matrix_heatmap` (annotated matrix heatmap).
                 - Probability and Stats: `distribution` (normal/t/chi2/f/exp/uniform/gamma/beta/binomial/poisson PDF/CDF + shaded CI), `data_plot` (scatter/line/bar/hist + polynomial regression fit).
                 - Complex and Fractals: `complex_domain` (domain coloring of w=f(z)), `fractal` (Mandelbrot/Julia set).
+                - Analog & Digital Electronics: `circuit` (R/C/L/V/I sources/GND/diodes/LED/switches/Op-Amp/BJT/MOSFET schematic), `bode_plot` (log-frequency magnitude dB + phase deg with -3dB cutoff), `logic_circuit` (AND/OR/NOT/NAND/NOR/XOR/XNOR/DFF/JKFF/MUX gates + wires), `timing_diagram` (WaveDrom-style multi-channel 0/1/X/Z/bus digital waveforms).
+                - Physics: `physics` (mechanics incline/block/pulley/force vectors, geometric optics convex/concave lens auto ray-tracing, electromagnetism point-charge E-field + equipotentials / uniform B-field).
                 - Free Canvas: `canvas` (arbitrary multi-layer composition with `layers` and optional `subplots`: function, parametric, implicit, fill_between, region/linear-programming inequalities, points, segments, vectors, hline, vline, circle, ellipse, polygon, slope_field, vector_field, text).
         """
         try:
@@ -1291,6 +1293,26 @@ class MathRenderPlugin(Star):
             "multi_layer": "canvas",
             "linear_programming": "canvas",
             "subplots": "canvas",
+            "schematic": "circuit",
+            "analog_circuit": "circuit",
+            "rc_circuit": "circuit",
+            "rlc_circuit": "circuit",
+            "opamp": "circuit",
+            "bode": "bode_plot",
+            "frequency_response": "bode_plot",
+            "logic": "logic_circuit",
+            "digital_circuit": "logic_circuit",
+            "gates": "logic_circuit",
+            "timing": "timing_diagram",
+            "waveform": "timing_diagram",
+            "wavedrom": "timing_diagram",
+            "mechanics": "physics",
+            "force_diagram": "physics",
+            "optics": "physics",
+            "lens": "physics",
+            "electromagnetism": "physics",
+            "electric_field": "physics",
+            "magnetic_field": "physics",
         }
         kind = kind_aliases.get(kind, kind)
         if not kind:
@@ -1566,10 +1588,30 @@ class MathRenderPlugin(Star):
             )
         if kind == "canvas":
             return self.plotter.plot_canvas(spec)
+        if kind == "circuit":
+            return self.plotter.plot_circuit(spec)
+        if kind == "bode_plot":
+            return self.plotter.plot_bode(spec)
+        if kind == "logic_circuit":
+            return self.plotter.plot_logic_circuit(spec)
+        if kind == "timing_diagram":
+            return self.plotter.plot_timing_diagram(spec)
+        if kind == "physics":
+            return self.plotter.plot_physics(spec)
 
         raise ValueError(f"Unsupported plot_spec kind: {kind or '<empty>'}")
 
     def _infer_plot_kind(self, spec: dict[str, Any]) -> str:
+        if spec.get("elements") or spec.get("components"):
+            return "circuit"
+        if spec.get("gates"):
+            return "logic_circuit"
+        if spec.get("signals"):
+            return "timing_diagram"
+        if spec.get("num") and spec.get("den"):
+            return "bode_plot"
+        if spec.get("incline_angle") is not None or spec.get("forces") or spec.get("focal_length") is not None or spec.get("charges") or spec.get("magnetic_field"):
+            return "physics"
         if spec.get("layers") or spec.get("subplots"):
             return "canvas"
         if spec.get("distributions") or spec.get("family"):

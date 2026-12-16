@@ -49,7 +49,7 @@
       <main class="workspace">
         <aside class="panel presets-panel">
           <div class="panel-header">
-            <h2>大学数学 &amp; 精选预设</h2>
+            <h2>数理 / 电路精选预设</h2>
             <span class="chip">一键试跑</span>
           </div>
           <div id="preset-list" class="preset-list"></div>
@@ -64,13 +64,13 @@
 
           <div id="tab-plot" class="tab-pane active">
             <div class="field-header">
-              <label for="plot-json">Plot Spec JSON（支持 25 种经典 / 高数 / 自由画布模式）</label>
+              <label for="plot-json">Plot Spec JSON（支持 30 种数学 / 模电 / 数电 / 物理 / 自由画布模式）</label>
               <button id="btn-format-json" class="btn-link">格式化 JSON</button>
             </div>
             <textarea id="plot-json" rows="16" spellcheck="false"></textarea>
             <div class="action-bar">
-              <button id="btn-render-plot" class="btn btn-primary">渲染数学图像</button>
-              <span class="hint" id="plot-hint">支持 integral / taylor / fourier / slope_field / phase_portrait / ode3d / linear_transform / distribution / complex_domain / fractal / canvas</span>
+              <button id="btn-render-plot" class="btn btn-primary">渲染图像</button>
+              <span class="hint" id="plot-hint">支持高数/线代/概率/复变/分形、circuit、bode_plot、logic_circuit、timing_diagram、physics、canvas</span>
             </div>
           </div>
 

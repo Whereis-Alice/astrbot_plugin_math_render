@@ -169,6 +169,50 @@ Supported `plot_spec` forms:
   "im_range": "-3,3"
 }
 {
+  "kind": "circuit",
+  "title": "RC 低通滤波电路",
+  "nodes": {"Vin": [0, 2], "Mid": [3, 2], "Vout": [5, 2], "G1": [0, 0], "G2": [3, 0]},
+  "elements": [
+    {"type": "voltage_source", "from": "G1", "to": "Vin", "label": "Vin", "value": "5V"},
+    {"type": "resistor", "from": "Vin", "to": "Mid", "label": "R", "value": "10kΩ"},
+    {"type": "capacitor", "from": "Mid", "to": "G2", "label": "C", "value": "100nF"},
+    {"type": "wire", "from": "Mid", "to": "Vout"},
+    {"type": "wire", "from": "G1", "to": "G2"},
+    {"type": "gnd", "at": "G2"}
+  ]
+}
+{
+  "kind": "bode_plot",
+  "title": "一阶 RC 低通滤波器波特图",
+  "num": [1],
+  "den": [0.001, 1],
+  "freq_range": [1, 100000]
+}
+{
+  "kind": "logic_circuit",
+  "title": "半加器逻辑电路",
+  "inputs": [{"name": "A", "pos": [0, 2.5]}, {"name": "B", "pos": [0, 0.5]}],
+  "gates": [{"id": "G1", "type": "XOR", "pos": [3.5, 2.5]}, {"id": "G2", "type": "AND", "pos": [3.5, 0.5]}],
+  "outputs": [{"name": "S", "pos": [7, 2.5]}, {"name": "C", "pos": [7, 0.5]}],
+  "wires": [["A", "G1.in1"], ["B", "G1.in2"], ["A", "G2.in1"], ["B", "G2.in2"], ["G1.out", "S"], ["G2.out", "C"]]
+}
+{
+  "kind": "timing_diagram",
+  "title": "D 触发器时序波形",
+  "signals": [
+    {"name": "CLK", "wave": "P.P.P.P."},
+    {"name": "D", "wave": "01..0.1."},
+    {"name": "Q", "wave": "0.1...0."}
+  ]
+}
+{
+  "kind": "physics",
+  "scene_type": "mechanics",
+  "title": "斜面物块受力分析",
+  "incline_angle": 30,
+  "decompose_gravity": true
+}
+{
   "kind": "canvas",
   "title": "自由多图层画布示例",
   "x_range": "-2,8",

@@ -1325,6 +1325,33 @@ class MathPlotService:
     def plot_canvas(self, spec: dict[str, Any]) -> PlotResult:
         return self._advanced().plot_canvas(spec)
 
+    def _science(self) -> Any:
+        try:
+            from .science_plotting import SciencePlotEngine
+        except ImportError:  # pragma: no cover
+            from science_plotting import SciencePlotEngine
+        return SciencePlotEngine(self)
+
+    @_close_new_figures_on_error
+    def plot_circuit(self, spec: dict[str, Any]) -> PlotResult:
+        return self._science().plot_circuit(spec)
+
+    @_close_new_figures_on_error
+    def plot_bode(self, spec: dict[str, Any]) -> PlotResult:
+        return self._science().plot_bode(spec)
+
+    @_close_new_figures_on_error
+    def plot_logic_circuit(self, spec: dict[str, Any]) -> PlotResult:
+        return self._science().plot_logic_circuit(spec)
+
+    @_close_new_figures_on_error
+    def plot_timing_diagram(self, spec: dict[str, Any]) -> PlotResult:
+        return self._science().plot_timing_diagram(spec)
+
+    @_close_new_figures_on_error
+    def plot_physics(self, spec: dict[str, Any]) -> PlotResult:
+        return self._science().plot_physics(spec)
+
     def _set_3d_data_limits(
         self,
         ax: Any,

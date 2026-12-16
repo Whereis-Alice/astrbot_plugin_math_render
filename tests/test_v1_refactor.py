@@ -130,6 +130,42 @@ class UniversityMathAndCanvasTests(unittest.TestCase):
                     {"type": "text", "x": 4, "y": 5, "text": "最优", "arrow_to": [2, 4]},
                 ],
             },
+            {
+                "kind": "circuit",
+                "title": "RC + OpAmp",
+                "nodes": {"A": [0, 2], "B": [3, 2], "G1": [0, 0], "G2": [3, 0]},
+                "elements": [
+                    {"type": "voltage_source", "from": "G1", "to": "A", "label": "Vin", "value": "5V"},
+                    {"type": "resistor", "from": "A", "to": "B", "label": "R1", "value": "10kΩ"},
+                    {"type": "capacitor", "from": "B", "to": "G2", "label": "C1", "value": "100nF"},
+                    {"type": "opamp", "at": [5.5, 2], "label": "U1"},
+                    {"type": "gnd", "at": "G2"},
+                ],
+            },
+            {"kind": "bode_plot", "num": [1], "den": [0.001, 1], "freq_range": [1, 100000]},
+            {
+                "kind": "logic_circuit",
+                "inputs": [{"name": "A", "pos": [0, 2]}, {"name": "B", "pos": [0, 0]}],
+                "gates": [{"id": "G1", "type": "XOR", "pos": [3, 2]}, {"id": "G2", "type": "DFF", "pos": [6, 1]}],
+                "outputs": [{"name": "Y", "pos": [9, 1]}],
+                "wires": [["A", "G1.in1"], ["B", "G1.in2"], ["G1.out", "G2.D"], ["G2.Q", "Y"]],
+            },
+            {
+                "kind": "timing_diagram",
+                "signals": [
+                    {"name": "CLK", "wave": "P.P.P."},
+                    {"name": "D", "wave": "01..0."},
+                    {"name": "BUS", "wave": "x.=.=.", "data": ["A", "B"]},
+                ],
+            },
+            {"kind": "physics", "scene_type": "mechanics", "incline_angle": 30, "pulley": True},
+            {"kind": "physics", "scene_type": "optics", "lens_type": "convex", "focal_length": 2.0, "object_distance": 3.5},
+            {
+                "kind": "physics",
+                "scene_type": "electromagnetism",
+                "charges": [{"q": 1, "x": -1.5, "y": 0}, {"q": -1, "x": 1.5, "y": 0}],
+                "magnetic_field": {"direction": "in", "region": [-2, 2, -2, 2]},
+            },
         ]
 
         for spec in specs:

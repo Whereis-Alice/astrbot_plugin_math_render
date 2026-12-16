@@ -1,5 +1,12 @@
 # Changelog
 
+## [v1.1.1] - 2026-12-16
+
+### Fixed & Improved
+
+- **增强 `circuit` 电路图 LLM 写法兼容性**：支持元件按中心坐标 `pos` + `id` 声明（自动推导垂直/水平朝向并注册 `.top`/`.bottom`/`.left`/`.right`/`.pos`/`.neg` 引脚别名）、支持 `nodes` 列表按 `id`+`pos` 声明，以及两阶段智能正交布线（自动避让跨元件连线）。
+- **增强 `canvas` 图层别名兼容**：`function` 支持 `expr`、`fill_between` 支持 `expr1`/`expr2` 以及数组形式 `x_range`。
+
 ## [v1.1.0] - 2026-12-16
 
 ### Added

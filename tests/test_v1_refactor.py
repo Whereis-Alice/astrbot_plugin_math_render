@@ -142,6 +142,22 @@ class UniversityMathAndCanvasTests(unittest.TestCase):
                     {"type": "gnd", "at": "G2"},
                 ],
             },
+            {
+                "kind": "circuit",
+                "title": "RC Low-Pass Filter (pos + pin refs)",
+                "nodes": [{"id": "vout", "label": "Vout", "pos": [6.5, 3]}],
+                "elements": [
+                    {"id": "vin", "label": "Vin", "pos": [1, 3], "type": "V"},
+                    {"from": "vin.pos", "to": "r.left", "type": "wire"},
+                    {"id": "r", "label": "R = 10kΩ", "pos": [3, 3], "type": "R"},
+                    {"from": "r.right", "to": "c.top", "type": "wire"},
+                    {"from": "r.right", "to": "vout", "type": "wire"},
+                    {"id": "c", "label": "C = 100nF", "pos": [5, 1.8], "type": "C"},
+                    {"from": "c.bottom", "to": "gnd.top", "type": "wire"},
+                    {"from": "vin.neg", "to": "gnd.top", "type": "wire"},
+                    {"id": "gnd", "pos": [5, 0.5], "type": "GND"},
+                ],
+            },
             {"kind": "bode_plot", "num": [1], "den": [0.001, 1], "freq_range": [1, 100000]},
             {
                 "kind": "logic_circuit",

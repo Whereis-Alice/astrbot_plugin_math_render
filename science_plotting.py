@@ -64,19 +64,143 @@ class SciencePlotEngine:
 
         raw_nodes = spec.get("nodes") or {}
         nodes: dict[str, tuple[float, float]] = {}
+        explicit_node_labels: dict[str, str] = {}
         if isinstance(raw_nodes, dict):
             for name, coord in raw_nodes.items():
                 if isinstance(coord, (list, tuple)) and len(coord) >= 2:
                     nodes[str(name)] = (_f(coord[0]), _f(coord[1]))
-                elif isinstance(coord, dict) and "x" in coord and "y" in coord:
+                    explicit_node_labels[str(name)] = str(name)
+                elif isinstance(coord, dict) and ("x" in coord and "y" in coord):
                     nodes[str(name)] = (_f(coord["x"]), _f(coord["y"]))
+                    explicit_node_labels[str(name)] = str(coord.get("label", name))
+                elif isinstance(coord, dict) and isinstance(coord.get("pos"), (list, tuple)) and len(coord["pos"]) >= 2:
+                    nodes[str(name)] = (_f(coord["pos"][0]), _f(coord["pos"][1]))
+                    explicit_node_labels[str(name)] = str(coord.get("label", name))
         elif isinstance(raw_nodes, list):
             for item in raw_nodes:
-                if isinstance(item, dict) and item.get("name"):
-                    nodes[str(item["name"])] = (_f(item.get("x", 0)), _f(item.get("y", 0)))
+                if not isinstance(item, dict):
+                    continue
+                nid = str(item.get("id", item.get("name", ""))).strip()
+                if not nid:
+                    continue
+                if isinstance(item.get("pos"), (list, tuple)) and len(item["pos"]) >= 2:
+                    nodes[nid] = (_f(item["pos"][0]), _f(item["pos"][1]))
+                else:
+                    nodes[nid] = (_f(item.get("x", 0)), _f(item.get("y", 0)))
+                explicit_node_labels[nid] = str(item.get("label", nid))
 
-        elements = spec.get("elements") or spec.get("components") or []
-        wires = spec.get("wires") or []
+        elements = list(spec.get("elements") or spec.get("components") or [])
+        wires = list(spec.get("wires") or [])
+
+        # Collect pin references from wires to infer vertical vs horizontal orientation for pos-placed parts.
+        pin_refs: dict[str, set[str]] = {}
+        for item in wires + [e for e in elements if isinstance(e, dict) and str(e.get("type", "")).lower() in {"wire", "line"}]:
+            ends = item if isinstance(item, (list, tuple)) else [item.get("from", item.get("start")), item.get("to", item.get("end"))]
+            for ref in ends:
+                if isinstance(ref, str) and "." in ref:
+                    cid, pname = ref.split(".", 1)
+                    pin_refs.setdefault(cid, set()).add(pname.lower())
+
+        # Pass 1: resolve pos-based components into (from, to) endpoints and register pin coordinates.
+        resolved_elements: list[dict[str, Any]] = []
+        wire_elements: list[dict[str, Any]] = []
+        for raw_elem in elements[:80]:
+            if not isinstance(raw_elem, dict):
+                continue
+            elem = dict(raw_elem)
+            etype = str(elem.get("type", elem.get("kind", "wire"))).strip().lower()
+            eid = str(elem.get("id", elem.get("name", ""))).strip()
+
+            if etype in {"wire", "line"}:
+                wire_elements.append(elem)
+                continue
+
+            if etype in {"gnd", "ground", "vcc", "vdd", "rail", "node", "dot", "junction", "terminal"}:
+                pos_val = elem.get("at", elem.get("pos", elem.get("node")))
+                if pos_val is not None:
+                    px, py = _pt(pos_val, nodes)
+                    if eid:
+                        nodes[eid] = (px, py)
+                        nodes[f"{eid}.top"] = (px, py)
+                        nodes[f"{eid}.bottom"] = (px, py)
+                        nodes[f"{eid}.in"] = (px, py)
+                resolved_elements.append(elem)
+                continue
+
+            if etype in {"opamp", "op_amp", "amplifier"}:
+                pos_val = elem.get("at", elem.get("pos", [0, 0]))
+                px, py = _pt(pos_val, nodes)
+                sc = max(_f(elem.get("scale", 1.0), 1.0), 0.5)
+                flip = bool(elem.get("flip", False))
+                y_plus = py - 0.35 * sc if not flip else py + 0.35 * sc
+                y_minus = py + 0.35 * sc if not flip else py - 0.35 * sc
+                if eid:
+                    nodes[eid] = (px, py)
+                    nodes[f"{eid}.plus"] = (px - 1.15 * sc, y_plus)
+                    nodes[f"{eid}.pos"] = (px - 1.15 * sc, y_plus)
+                    nodes[f"{eid}.minus"] = (px - 1.15 * sc, y_minus)
+                    nodes[f"{eid}.neg"] = (px - 1.15 * sc, y_minus)
+                    nodes[f"{eid}.out"] = (px + 1.25 * sc, py)
+                resolved_elements.append(elem)
+                continue
+
+            if etype in {"npn", "pnp", "bjt", "nmos", "pmos", "mosfet"}:
+                pos_val = elem.get("at", elem.get("pos", [0, 0]))
+                px, py = _pt(pos_val, nodes)
+                sc = max(_f(elem.get("scale", 1.0), 1.0), 0.5)
+                if eid:
+                    nodes[eid] = (px, py)
+                    nodes[f"{eid}.b"] = (px - 0.85 * sc, py)
+                    nodes[f"{eid}.g"] = (px - 0.85 * sc, py)
+                    nodes[f"{eid}.c"] = (px + 0.32 * sc, py + 0.85 * sc)
+                    nodes[f"{eid}.d"] = (px + 0.35 * sc, py + 0.85 * sc)
+                    nodes[f"{eid}.e"] = (px + 0.32 * sc, py - 0.85 * sc)
+                    nodes[f"{eid}.s"] = (px + 0.35 * sc, py - 0.85 * sc)
+                resolved_elements.append(elem)
+                continue
+
+            # Two-terminal component: support center `pos` placement when `from`/`to` are absent.
+            if elem.get("from") is None and elem.get("start") is None and (elem.get("pos") is not None or elem.get("at") is not None):
+                cx, cy = _pt(elem.get("pos", elem.get("at")), nodes)
+                orient = str(elem.get("orientation", elem.get("orient", ""))).strip().lower()
+                refs = pin_refs.get(eid, set())
+                if not orient:
+                    if refs & {"top", "bottom", "pos", "neg"}:
+                        orient = "vertical"
+                    elif refs & {"left", "right"}:
+                        orient = "horizontal"
+                    elif etype in {"voltage_source", "dc_source", "v", "battery", "ac_source", "current_source", "i", "capacitor", "c"}:
+                        orient = "vertical"
+                    else:
+                        orient = "horizontal"
+                half_span = _f(elem.get("length", 1.4), 1.4) / 2.0
+                if orient.startswith("v"):
+                    p1 = (cx, cy - half_span)
+                    p2 = (cx, cy + half_span)
+                    elem["from"] = list(p1)
+                    elem["to"] = list(p2)
+                    if eid:
+                        nodes[eid] = (cx, cy)
+                        nodes[f"{eid}.bottom"] = p1
+                        nodes[f"{eid}.neg"] = p1
+                        nodes[f"{eid}.top"] = p2
+                        nodes[f"{eid}.pos"] = p2
+                        nodes[f"{eid}.in"] = p2
+                        nodes[f"{eid}.out"] = p1
+                else:
+                    p1 = (cx - half_span, cy)
+                    p2 = (cx + half_span, cy)
+                    elem["from"] = list(p1)
+                    elem["to"] = list(p2)
+                    if eid:
+                        nodes[eid] = (cx, cy)
+                        nodes[f"{eid}.left"] = p1
+                        nodes[f"{eid}.in"] = p1
+                        nodes[f"{eid}.pos"] = p1
+                        nodes[f"{eid}.right"] = p2
+                        nodes[f"{eid}.out"] = p2
+                        nodes[f"{eid}.neg"] = p2
+            resolved_elements.append(elem)
 
         fig, ax = s._make_2d_figure()
         ax.set_aspect("equal", adjustable="box")
@@ -89,20 +213,32 @@ class SciencePlotEngine:
             xs_all.append(x)
             ys_all.append(y)
 
-        # Draw explicit wires first
-        for w in wires[:80]:
+        # Pass 2: Draw wires (both top-level `wires` and `type: "wire"` elements) with clean orthogonal routing.
+        for w in wires[:80] + wire_elements[:80]:
             if isinstance(w, (list, tuple)) and len(w) == 2:
-                p1, p2 = _pt(w[0], nodes), _pt(w[1], nodes)
+                src_ref, dst_ref = w[0], w[1]
+                p1, p2 = _pt(src_ref, nodes), _pt(dst_ref, nodes)
                 color = "#1e293b"
             elif isinstance(w, dict):
-                p1 = _pt(w.get("from", w.get("start")), nodes)
-                p2 = _pt(w.get("to", w.get("end")), nodes)
+                src_ref, dst_ref = w.get("from", w.get("start")), w.get("to", w.get("end"))
+                p1, p2 = _pt(src_ref, nodes), _pt(dst_ref, nodes)
                 color = str(w.get("color", "#1e293b"))
             else:
                 continue
-            ax.plot([p1[0], p2[0]], [p1[1], p2[1]], color=color, linewidth=2.0, solid_capstyle="round", zorder=2)
+            if abs(p1[0] - p2[0]) > 1e-4 and abs(p1[1] - p2[1]) > 1e-4:
+                # Choose vertical-first when leaving a vertical pin (.top/.bottom/.pos/.neg),
+                # otherwise horizontal-first, avoiding crossing through adjacent parts.
+                src_s = str(src_ref).lower() if isinstance(src_ref, str) else ""
+                if src_s.endswith((".bottom", ".neg", ".top")):
+                    ax.plot([p1[0], p1[0], p2[0]], [p1[1], p2[1], p2[1]], color=color, linewidth=2.0, solid_capstyle="round", solid_joinstyle="round", zorder=2)
+                else:
+                    ax.plot([p1[0], p2[0], p2[0]], [p1[1], p1[1], p2[1]], color=color, linewidth=2.0, solid_capstyle="round", solid_joinstyle="round", zorder=2)
+            else:
+                ax.plot([p1[0], p2[0]], [p1[1], p2[1]], color=color, linewidth=2.0, solid_capstyle="round", zorder=2)
             track(p1[0], p1[1])
             track(p2[0], p2[1])
+
+        elements = resolved_elements
 
         def draw_label_offset(
             mx: float,
@@ -375,12 +511,13 @@ class SciencePlotEngine:
                 ax.add_patch(Polygon(rect_pts, closed=True, facecolor="#f1f5f9", edgecolor=color, linewidth=2.0, zorder=4))
                 draw_label_offset(mx, my, ux, uy, label or etype, value, side=side, dist=0.44)
 
-        # Draw junction dots for named nodes if requested
+        # Draw junction dots for explicitly declared nodes only (not auto-generated pin aliases)
         if spec.get("show_node_labels", True):
-            for nname, (nx0, ny0) in nodes.items():
-                if not nname.startswith("_"):
-                    ax.scatter([nx0], [ny0], s=26, color="#334155", zorder=5)
-                    ax.text(nx0 + 0.12, ny0 + 0.12, nname, fontsize=8.5, color="#475569", zorder=7)
+            for nname, display_lbl in explicit_node_labels.items():
+                if not nname.startswith("_") and nname in nodes:
+                    nx0, ny0 = nodes[nname]
+                    ax.scatter([nx0], [ny0], s=30, color="#334155", zorder=5)
+                    ax.text(nx0 + 0.14, ny0 + 0.14, display_lbl, fontsize=9.0, fontweight="bold", color="#334155", zorder=7)
 
         if xs_all and ys_all:
             pad = 1.0

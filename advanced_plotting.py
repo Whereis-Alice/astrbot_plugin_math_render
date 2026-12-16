@@ -1255,8 +1255,11 @@ class AdvancedPlotEngine:
             alpha = min(max(_safe_float(layer.get("alpha", 0.9), 0.9), 0.05), 1.0)
 
             if ltype == "function":
-                expr = s._parse_expr(s._strip_equation_lhs(str(layer.get("expression", "")), ("y", "f(x)")), variables=("x",))
-                lx0, lx1 = s._parse_range(str(layer.get("x_range", "")), f"{xmin},{xmax}")
+                expr = s._parse_expr(s._strip_equation_lhs(str(layer.get("expression", layer.get("expr", ""))), ("y", "f(x)")), variables=("x",))
+                raw_xr = layer.get("x_range", "")
+                if isinstance(raw_xr, (list, tuple)) and len(raw_xr) >= 2:
+                    raw_xr = f"{raw_xr[0]},{raw_xr[1]}"
+                lx0, lx1 = s._parse_range(str(raw_xr), f"{xmin},{xmax}")
                 xs = pl.np.linspace(lx0, lx1, 600)
                 ys = s._evaluate_1d(expr, xs, variable=x_sym)
                 ax.plot(xs, ys, color=color, linewidth=lw, linestyle=ls, alpha=alpha, label=label)
@@ -1282,10 +1285,13 @@ class AdvancedPlotEngine:
                     ax.plot([], [], color=color, linewidth=lw, linestyle=ls, label=label)
 
             elif ltype == "fill_between":
-                lx0, lx1 = s._parse_range(str(layer.get("x_range", "")), f"{xmin},{xmax}")
+                raw_xr = layer.get("x_range", "")
+                if isinstance(raw_xr, (list, tuple)) and len(raw_xr) >= 2:
+                    raw_xr = f"{raw_xr[0]},{raw_xr[1]}"
+                lx0, lx1 = s._parse_range(str(raw_xr), f"{xmin},{xmax}")
                 xs = pl.np.linspace(lx0, lx1, 400)
-                upper_raw = str(layer.get("upper", layer.get("expression", "0")))
-                lower_raw = str(layer.get("lower", "0"))
+                upper_raw = str(layer.get("upper", layer.get("expr1", layer.get("expression", "0"))))
+                lower_raw = str(layer.get("lower", layer.get("expr2", "0")))
                 y_u = s._evaluate_1d(s._parse_expr(upper_raw, variables=("x",)), xs, variable=x_sym)
                 y_l = s._evaluate_1d(s._parse_expr(lower_raw, variables=("x",)), xs, variable=x_sym)
                 ax.fill_between(xs, y_l, y_u, color=color, alpha=min(alpha, 0.45), label=label)

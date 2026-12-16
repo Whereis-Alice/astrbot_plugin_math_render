@@ -1,5 +1,11 @@
 # Changelog
 
+## [v1.1.5] - 2026-12-16
+
+### Fixed & Improved
+
+- **`logic_circuit` 自动补全未声明的输入/输出端口**：当 LLM 只写了 `gates` 与 `wires`（如 `"from": "A", "to": "xor1.in1"`）而省略了顶层 `inputs`/`outputs` 时，自动在逻辑门左右两侧生成对齐的输入输出端子并完成正交连线。
+
 ## [v1.1.4] - 2026-12-16
 
 ### Improved

@@ -653,6 +653,57 @@ class SciencePlotEngine:
             else:
                 input_items.append(port)
 
+        # Auto-infer undeclared input/output terminals referenced in `wires`
+        gates_list = [g for g in (spec.get("gates") or []) if isinstance(g, dict)]
+        gate_ids = {str(g.get("id", g.get("name", f"G{i + 1}"))) for i, g in enumerate(gates_list)}
+        gate_ys = {
+            str(g.get("id", g.get("name", f"G{i + 1}"))): _f((g.get("pos") or [0, g.get("y", i * 2.0)])[1])
+            for i, g in enumerate(gates_list)
+        }
+        gate_xs = [_f((g.get("pos") or [g.get("x", 3.5), 0])[0]) for g in gates_list]
+        min_gx = min(gate_xs) if gate_xs else 3.5
+        max_gx = max(gate_xs) if gate_xs else 3.5
+
+        declared_names: set[str] = set()
+        for item in input_items + output_items:
+            if isinstance(item, str):
+                declared_names.add(item)
+            elif isinstance(item, dict):
+                for key in ("id", "name", "label"):
+                    if item.get(key):
+                        declared_names.add(str(item[key]))
+
+        inferred_in: dict[str, list[float]] = {}
+        inferred_out: dict[str, list[float]] = {}
+        for w in spec.get("wires") or []:
+            if isinstance(w, (list, tuple)) and len(w) == 2:
+                src, dst = w[0], w[1]
+            elif isinstance(w, dict):
+                src, dst = w.get("from", w.get("start")), w.get("to", w.get("end"))
+            else:
+                continue
+            if isinstance(src, str) and "." not in src and src not in gate_ids and src not in declared_names:
+                dst_gid = dst.split(".", 1)[0] if isinstance(dst, str) else ""
+                inferred_in.setdefault(src, []).append(gate_ys.get(dst_gid, 0.0))
+            if isinstance(dst, str) and "." not in dst and dst not in gate_ids and dst not in declared_names:
+                src_gid = src.split(".", 1)[0] if isinstance(src, str) else ""
+                inferred_out.setdefault(dst, []).append(gate_ys.get(src_gid, 0.0))
+
+        if inferred_in:
+            in_names = list(inferred_in.keys())
+            avg_y = sum(gate_ys.values()) / max(len(gate_ys), 1) if gate_ys else 1.0
+            span = max(1.4 * (len(in_names) - 1), 0.0)
+            for idx, nm in enumerate(in_names):
+                iy = avg_y + span / 2.0 - idx * 1.4
+                input_items.append({"name": nm, "pos": [min_gx - 3.0, iy]})
+                declared_names.add(nm)
+
+        if inferred_out:
+            for nm, ys_ref in inferred_out.items():
+                oy = sum(ys_ref) / len(ys_ref) if ys_ref else 0.0
+                output_items.append({"name": nm, "pos": [max_gx + 3.0, oy]})
+                declared_names.add(nm)
+
         # Inputs
         for idx, inp in enumerate(input_items):
             if isinstance(inp, str):

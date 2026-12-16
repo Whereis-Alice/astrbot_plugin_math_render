@@ -2,7 +2,7 @@ name: astrbot_plugin_math_render
 display_name: Math Render
 desc: 提供 LaTeX 公式渲染、数学解答图卡、平面几何、大学数学可视化、模电/数电电路与时序图、物理受力/光路/电磁场图与 Math Render Studio WebUI。
 short_desc: 数学公式、解答图卡、几何/大学数学/电路/物理可视化与 WebUI 工坊插件。
-version: v1.1.4
+version: v1.1.5
 author: Huli3
 repo: https://github.com/Whereis-Alice/astrbot_plugin_math_render
 astrbot_version: ">=4.16,<5"

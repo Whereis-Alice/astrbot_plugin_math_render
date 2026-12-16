@@ -1244,12 +1244,14 @@ class AdvancedPlotEngine:
             if not isinstance(layer, dict):
                 continue
             ltype = str(layer.get("type", layer.get("kind", ""))).strip().lower()
-            color = str(layer.get("color", "")).strip() or palette[idx % len(palette)]
+            color = str(layer.get("color", layer.get("edge_color", layer.get("edgecolor", "")))).strip() or palette[idx % len(palette)]
+            fill_color = str(layer.get("fill_color", layer.get("facecolor", color))).strip() or color
+            edge_color = str(layer.get("edge_color", layer.get("edgecolor", color))).strip() or color
             label = str(layer.get("label", "")).strip() or None
             if label:
                 has_legend = True
-            lw = _safe_float(layer.get("linewidth", 2.0), 2.0)
-            ls = str(layer.get("linestyle", "-")).strip() or "-"
+            lw = _safe_float(layer.get("linewidth", layer.get("line_width", layer.get("lw", 2.0))), 2.0)
+            ls = str(layer.get("linestyle", layer.get("line_style", layer.get("ls", "-")))).strip() or "-"
             alpha = min(max(_safe_float(layer.get("alpha", 0.9), 0.9), 0.05), 1.0)
 
             if ltype == "function":
@@ -1377,9 +1379,22 @@ class AdvancedPlotEngine:
                 ax.add_patch(Ellipse((cx, cy), w, h, angle=ang, edgecolor=color, facecolor=color if layer.get("fill") else "none", alpha=alpha, linewidth=lw, linestyle=ls, label=label))
 
             elif ltype == "polygon":
-                verts = [[_safe_float(p[0]), _safe_float(p[1])] for p in (layer.get("vertices") or []) if len(p) >= 2]
+                raw_verts = layer.get("vertices") or layer.get("points") or layer.get("coords") or []
+                verts = [[_safe_float(p[0]), _safe_float(p[1])] for p in raw_verts if isinstance(p, (list, tuple)) and len(p) >= 2]
                 if len(verts) >= 3:
-                    ax.add_patch(Polygon(verts, closed=True, edgecolor=color, facecolor=color if layer.get("fill", True) else "none", alpha=min(alpha, 0.35) if layer.get("fill", True) else alpha, linewidth=lw, linestyle=ls, label=label))
+                    should_fill = bool(layer.get("fill", True))
+                    ax.add_patch(
+                        Polygon(
+                            verts,
+                            closed=True,
+                            edgecolor=edge_color,
+                            facecolor=fill_color if should_fill else "none",
+                            alpha=min(alpha, 0.35) if should_fill else alpha,
+                            linewidth=lw,
+                            linestyle=ls,
+                            label=label,
+                        )
+                    )
 
             elif ltype == "slope_field":
                 expr = s._parse_expr(str(layer.get("expression", "0")), variables=("x", "y"))

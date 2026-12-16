@@ -1,5 +1,15 @@
 # Changelog
 
+## [v1.0.2] - 2026-12-16
+
+### Fixed & Improved
+
+- **修复 Linux 下 Matplotlib 绘图中文方框问题**：每次绘图前主动锁定 `font.family = ["sans-serif"]` 与完整 CJK 字体回退链（优先 `Noto Sans CJK SC` / `WenQuanYi` / `DejaVu Sans` / `Droid Sans Fallback`，并自动尝试注册系统常见 CJK 字体文件），防止被同进程其他插件覆盖字体配置；同步升级 `PLOT_CACHE_VERSION` 避免命中旧缓存。
+- **增强 LLM 绘图参数别名兼容**：
+  - `ode3d` 新增兼容 `dxdt`/`dydt`/`dzdt`、`x0`/`y0`/`z0` 与 `num_points`/`n_steps`。
+  - `canvas` 的 `polygon` 图层新增兼容 `points`/`coords` 以及 `fill_color`/`edge_color`/`line_width`/`line_style`。
+  - `integral` 新增兼容 `n_rects`/`num_rects`/`subintervals`、`lower_bound`/`upper_bound`。
+
 ## [v1.0.1] - 2026-12-16
 
 ### Improved

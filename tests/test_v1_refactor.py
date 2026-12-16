@@ -125,6 +125,7 @@ class UniversityMathAndCanvasTests(unittest.TestCase):
                     {"type": "region", "constraints": ["x + y <= 6", "x >= 0", "y >= 0"], "label": "可行域"},
                     {"type": "function", "expression": "6 - x", "label": "边界"},
                     {"type": "points", "coords": [[2, 4]], "labels": ["P"]},
+                    {"type": "polygon", "points": [[0, 0], [4, 0], [2, 4], [0, 6]], "fill_color": "#3b82f6"},
                     {"type": "circle", "center": [2, 2], "radius": 1.0},
                     {"type": "text", "x": 4, "y": 5, "text": "最优", "arrow_to": [2, 4]},
                 ],

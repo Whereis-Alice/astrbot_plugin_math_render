@@ -120,7 +120,7 @@ PLOT_BLOCKED_TOKENS = (
     "setattr",
 )
 
-PLOT_CACHE_VERSION = "v2"
+PLOT_CACHE_VERSION = "v3"
 PLOT_DEFAULT_MAX_EXPRESSION_LENGTH = 1000
 PLOT_DEFAULT_MAX_RANGE_SPAN = 1000.0
 PLOT_DEFAULT_CACHE_MAX_FILES = 40
@@ -188,9 +188,7 @@ class MathPlotService:
 
     def _ensure_ready(self) -> None:
         _ensure_backend()
-        if not self._fonts_configured:
-            self._configure_fonts()
-            self._fonts_configured = True
+        self._configure_fonts()
 
     @_close_new_figures_on_error
     def plot_function(
@@ -1498,17 +1496,48 @@ class MathPlotService:
         candidates.extend(
             [
                 "Noto Sans CJK SC",
+                "Source Han Sans SC",
                 "Microsoft YaHei",
+                "PingFang SC",
                 "SimHei",
                 "WenQuanYi Zen Hei",
-                "DejaVu Sans",
+                "WenQuanYi Micro Hei",
+                "Noto Sans CJK TC",
+                "Noto Sans CJK JP",
             ]
         )
         available = {font.name for font in font_manager.fontManager.ttflist}
-        chosen = next((name for name in candidates if name in available), "DejaVu Sans")
-        plt.rcParams["font.sans-serif"] = [chosen, "DejaVu Sans"]
+        chosen_chain = [name for name in candidates if name in available]
+        if not chosen_chain:
+            # Try registering common system CJK font files if Matplotlib's cache missed them.
+            for font_path in (
+                "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
+                "/usr/share/fonts/noto-cjk/NotoSansCJK-Regular.ttc",
+                "/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc",
+                "/usr/share/fonts/truetype/wqy/wqy-microhei.ttc",
+                "/usr/share/fonts/truetype/droid/DroidSansFallbackFull.ttf",
+            ):
+                if Path(font_path).is_file():
+                    try:
+                        font_manager.fontManager.addfont(font_path)
+                    except Exception:
+                        pass
+            available = {font.name for font in font_manager.fontManager.ttflist}
+            chosen_chain = [name for name in candidates if name in available]
+
+        # Keep DejaVu Sans before Droid Sans Fallback so ASCII digits/symbols
+        # render cleanly while CJK glyphs still fall back to Droid Sans Fallback.
+        if "DejaVu Sans" not in chosen_chain:
+            chosen_chain.append("DejaVu Sans")
+        if "Droid Sans Fallback" in available and "Droid Sans Fallback" not in chosen_chain:
+            chosen_chain.append("Droid Sans Fallback")
+
+        plt.rcParams["font.family"] = ["sans-serif"]
+        plt.rcParams["font.sans-serif"] = chosen_chain
         plt.rcParams["axes.unicode_minus"] = False
-        self._debug("plot font selected: %s", chosen)
+        if not self._fonts_configured:
+            self._debug("plot font chain selected: %s", chosen_chain)
+            self._fonts_configured = True
 
     def _text(self, key: str, default: str) -> str:
         value = get_config_value(self._config, key, default)

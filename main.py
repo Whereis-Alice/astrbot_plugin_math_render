@@ -1433,11 +1433,17 @@ class MathRenderPlugin(Star):
             return self.plotter.plot_integral(
                 expression,
                 lower_expression=self._plot_spec_text(spec, "lower_expression", "lower", "g_expression"),
-                a=float(spec.get("a", spec.get("start", 0.0))),
-                b=float(spec.get("b", spec.get("end", 1.0))),
+                a=float(spec.get("a", spec.get("start", spec.get("lower_bound", 0.0)))),
+                b=float(spec.get("b", spec.get("end", spec.get("upper_bound", 1.0)))),
                 x_range=x_range,
-                riemann_n=int(spec.get("riemann_n", spec.get("n", 0)) or 0),
-                method=self._plot_spec_text(spec, "method") or "midpoint",
+                riemann_n=int(
+                    spec.get(
+                        "riemann_n",
+                        spec.get("n", spec.get("n_rects", spec.get("num_rects", spec.get("subintervals", 0)))),
+                    )
+                    or 0
+                ),
+                method=self._plot_spec_text(spec, "method", "riemann_method") or "midpoint",
                 tangent_at=spec.get("tangent_at"),
                 title=title,
                 xlabel=xlabel or "x",
@@ -1482,13 +1488,16 @@ class MathRenderPlugin(Star):
                 ylabel=ylabel or "y",
             )
         if kind == "ode3d":
+            init_state = spec.get("initial_state")
+            if not init_state and any(k in spec for k in ("x0", "y0", "z0")):
+                init_state = [spec.get("x0", 1.0), spec.get("y0", 1.0), spec.get("z0", 1.0)]
             return self.plotter.plot_ode3d(
-                self._plot_spec_text(spec, "dx_expression", "dx", "x_expression"),
-                self._plot_spec_text(spec, "dy_expression", "dy", "y_expression"),
-                self._plot_spec_text(spec, "dz_expression", "dz", "z_expression"),
-                initial_state=spec.get("initial_state"),
+                self._plot_spec_text(spec, "dx_expression", "dxdt", "dx", "x_expression"),
+                self._plot_spec_text(spec, "dy_expression", "dydt", "dy", "y_expression"),
+                self._plot_spec_text(spec, "dz_expression", "dzdt", "dz", "z_expression"),
+                initial_state=init_state,
                 t_span=spec.get("t_span"),
-                steps=int(spec.get("steps", 4000) or 4000),
+                steps=int(spec.get("steps", spec.get("num_points", spec.get("n_steps", 4000))) or 4000),
                 title=title,
                 xlabel=xlabel or "x",
                 ylabel=ylabel or "y",
